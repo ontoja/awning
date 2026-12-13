@@ -1,6 +1,6 @@
 {
   "name": "awning",
-  "version": "0.0.0",
+  "version": "0.0.1",
   "description": "Audit, fix and hand over small business websites. CLI, MCP server and Claude Code plugin for freelance web developers.",
   "type": "module",
   "license": "MIT",
@@ -14,15 +14,16 @@
     "url": "https://github.com/ontoja/awning/issues"
   },
   "keywords": [
-    "audit",
+    "website-audit",
     "seo",
     "local-seo",
     "gdpr",
     "accessibility",
-    "claude-code",
     "mcp",
+    "mcp-server",
+    "claude-code",
     "freelance",
-    "small-business"
+    "cli"
   ],
   "engines": {
     "node": ">=20"
@@ -47,7 +48,8 @@
     "build": "rm -rf dist && tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "node --test test/*.test.ts",
-    "audit:dev": "node src/cli/index.ts audit"
+    "audit:dev": "node src/cli/index.ts audit",
+    "prepublishOnly": "npm run typecheck && npm test && npm run build"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
@@ -70,5 +72,8 @@
     "playwright": {
       "optional": true
     }
+  },
+  "publishConfig": {
+    "access": "public"
   }
 }
