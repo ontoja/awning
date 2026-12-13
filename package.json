@@ -26,7 +26,7 @@
     "cli"
   ],
   "engines": {
-    "node": ">=20"
+    "node": ">=22.18"
   },
   "bin": {
     "awning": "dist/cli/index.js"

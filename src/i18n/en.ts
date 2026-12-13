@@ -538,6 +538,17 @@ export const en: Catalog = {
       },
       fix: { missing: () => 'Add a title to each iframe, for example title="Map to our salon" or title="Video: how we work".' },
     },
+    pagespeed: {
+      title: "PageSpeed Insights",
+      finding: {
+        off: () => "Not measured. Set AWNING_PSI_KEY to a free PageSpeed Insights API key to add Google's Lighthouse score and Core Web Vitals.",
+        unavailable: (p) => `PageSpeed Insights did not respond: ${p.message}`,
+        pass: (p) => `Google's Lighthouse gives the page ${p.performance}/100 on mobile${p.lcp !== null ? `. The main content appears after ${p.lcp} s` : ""}.`,
+        slow: (p) =>
+          `Google's Lighthouse gives the page ${p.performance}/100 on mobile${p.lcp !== null ? `. The main content appears after ${p.lcp} s (good is under 2.5 s)` : ""}${p.cls !== null && Number(p.cls) > 0.1 ? `, and the layout shifts while loading (${p.cls}, good is under 0.1)` : ""}${p.inp ? `. Real visitors wait ${p.inp} ms for the page to react to a tap (good is under 200 ms)` : ""}.`,
+      },
+      fix: { slow: () => "Start with the biggest image on the first screen: compress it, serve it as WebP and do not lazy-load it. Then remove scripts that are not needed, and reserve space for images and embeds so the layout does not jump." },
+    },
     "browser-scan": {
       title: "Browser accessibility scan",
       finding: {

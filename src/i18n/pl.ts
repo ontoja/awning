@@ -565,6 +565,17 @@ export const pl: Catalog = {
       },
       fix: { missing: () => 'Warto dodać do każdego iframe tytuł, np. title="Mapa dojazdu do salonu" albo title="Film: jak pracujemy".' },
     },
+    pagespeed: {
+      title: "PageSpeed Insights",
+      finding: {
+        off: () => "Nie mierzone. Ustaw AWNING_PSI_KEY z darmowym kluczem API PageSpeed Insights, żeby dodać wynik Lighthouse od Google i Core Web Vitals.",
+        unavailable: (p) => `PageSpeed Insights nie odpowiedział: ${p.message}`,
+        pass: (p) => `Lighthouse od Google daje stronie ${p.performance}/100 na telefonie${p.lcp !== null ? `. Główna treść pojawia się po ${p.lcp} s` : ""}.`,
+        slow: (p) =>
+          `Lighthouse od Google daje stronie ${p.performance}/100 na telefonie${p.lcp !== null ? `. Główna treść pojawia się po ${p.lcp} s (dobrze to poniżej 2,5 s)` : ""}${p.cls !== null && Number(p.cls) > 0.1 ? `, a układ strony przeskakuje podczas ładowania (${p.cls}, dobrze to poniżej 0,1)` : ""}${p.inp ? `. Prawdziwi użytkownicy czekają ${p.inp} ms na reakcję strony po dotknięciu (dobrze to poniżej 200 ms)` : ""}.`,
+      },
+      fix: { slow: () => "Warto zacząć od największego obrazka na pierwszym ekranie: skompresować go, zapisać jako WebP i nie ładować go leniwie. Potem usunąć zbędne skrypty i zarezerwować miejsce na obrazki i osadzone elementy, żeby układ nie skakał." },
+    },
     "browser-scan": {
       title: "Skan dostępności w przeglądarce",
       finding: {

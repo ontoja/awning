@@ -27,9 +27,13 @@ export type CheckInput = {
   favicon: Side
   now: number
   axe: AxeSummary | null
+  psi?: PsiSummary | null
 }
 
 export type AxeViolation = { id: string; impact: "critical" | "serious" | "moderate" | "minor" | null; help: string; nodes: number }
+
+export type { PsiSummary } from "../psi/client.ts"
+import type { PsiSummary } from "../psi/client.ts"
 
 export type AxeSummary = { ok: true; violations: AxeViolation[] } | { ok: false; reason: "missing" | "error"; message: string }
 
@@ -592,6 +596,15 @@ function accessibilityChecks(input: CheckInput): RawCheck[] {
   return out
 }
 
+function pagespeedCheck(psi: PsiSummary | null | undefined): RawCheck {
+  const def: Def = { id: "pagespeed", category: "speed", weight: 3 }
+  if (!psi) return result(def, "info", "off")
+  if (!psi.ok) return result(def, "info", "unavailable", { message: psi.message })
+  const params = { performance: psi.performance, lcp: psi.lcpMs === null ? null : Math.round(psi.lcpMs / 100) / 10, cls: psi.cls === null ? null : Math.round(psi.cls * 100) / 100, inp: psi.fieldInpMs, field: psi.fieldCategory }
+  if (psi.performance >= 90) return result(def, "pass", "pass", params)
+  return result(def, psi.performance >= 50 ? "warn" : "fail", "slow", params, "slow")
+}
+
 export function runChecks(input: CheckInput): { checks: RawCheck[]; tech: AuditTech; signals: Signals } {
   const signals = collectSignals(input.doc, input.finalUrl, input.headers, input.now)
   const checks = [
@@ -602,6 +615,7 @@ export function runChecks(input: CheckInput): { checks: RawCheck[]; tech: AuditT
     ...contactChecks(input, signals),
     ...privacyChecks(signals),
     ...accessibilityChecks(input),
+    pagespeedCheck(input.psi),
   ]
   return { checks, tech: { generator: signals.generator, builder: signals.builder }, signals }
 }

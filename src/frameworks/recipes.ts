@@ -173,6 +173,13 @@ export const RECIPES: Record<string, Recipe> = {
   "link-names": { kind: "code", any: 'Give icon-only links an aria-label (for example aria-label="Facebook") and images inside links an alt text.' },
   "button-names": { kind: "code", any: 'Give icon-only buttons an aria-label (for example aria-label="Open menu").' },
   "iframe-title": { kind: "code", any: 'Add a title attribute to every iframe, for example title="Map to our office".' },
+  pagespeed: {
+    kind: "code",
+    any: "Optimise the Largest Contentful Paint element (usually the hero image: preload it, serve WebP or AVIF, no lazy loading), cut unused JavaScript, and set width and height on images and embeds.",
+    "next-app": "Use next/image with priority on the hero image, next/font, and next/script with lazyOnload for third-party scripts. Check the bundle with @next/bundle-analyzer.",
+    astro: "Use <Image /> with loading='eager' and fetchpriority='high' on the hero image, and keep client-side islands to a minimum.",
+    wordpress: "Use a caching and optimisation plugin, compress images, and remove heavy page-builder widgets and sliders from the first screen.",
+  },
   "browser-scan": { kind: "code", any: "Fix the axe-core violations starting with critical and serious ones. Check colour contrast is at least 4.5:1 for body text." },
 }
 

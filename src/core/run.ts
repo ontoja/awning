@@ -14,6 +14,7 @@ export type AuditOptions = {
   lang?: Lang
   allowLocal?: boolean
   browser?: boolean | ((url: string) => Promise<AxeSummary>)
+  psiKey?: string | null
   fetch?: typeof fetch
   now?: () => number
 }
@@ -98,7 +99,7 @@ async function loadMain(ctx: FetchContext, url: URL, local: boolean) {
   return { page: first, httpsProblem }
 }
 
-async function audit(input: string, fetcher: Fetcher, now: () => number, lang: Lang, allowLocal: boolean, browser: AuditOptions["browser"]): Promise<AuditOutcome> {
+async function audit(input: string, fetcher: Fetcher, now: () => number, lang: Lang, allowLocal: boolean, browser: AuditOptions["browser"], psiKey: string | null, rawFetch: typeof fetch): Promise<AuditOutcome> {
   const catalog = catalogFor(lang)
   const fail = makeFailures(catalog.failures, lang)
   const checked = parseSiteInput(input, { allowLocal })
@@ -146,11 +147,13 @@ async function audit(input: string, fetcher: Fetcher, now: () => number, lang: L
   const assetUrl = pickAsset(doc, finalUrl)
   const needFavicon = !hasIconLink(doc)
   const scan = !browser ? null : typeof browser === "function" ? browser : (await import("../browser/axe.ts")).runAxe
-  const [sitemapResult, assetResult, faviconResult, axe] = await Promise.all([
+  const psiRun = psiKey && !local ? import("../psi/client.ts").then((m) => m.runPsi(finalUrl.href, psiKey, rawFetch)) : Promise.resolve(null)
+  const [sitemapResult, assetResult, faviconResult, axe, psi] = await Promise.all([
     safeFetch(ctx, sitemapUrl, helper(20_000, 2, "application/xml,text/xml,*/*;q=0.5")),
     assetUrl ? safeFetch(ctx, assetUrl, helper(0, 1)) : Promise.resolve(null),
     needFavicon ? safeFetch(ctx, new URL("/favicon.ico", origin), helper(0, 2, "image/*,*/*;q=0.5")) : Promise.resolve(null),
     scan ? scan(finalUrl.href) : Promise.resolve(null),
+    psiRun,
   ])
 
   const { checks: raw, tech } = runChecks({
@@ -172,6 +175,7 @@ async function audit(input: string, fetcher: Fetcher, now: () => number, lang: L
     favicon: faviconResult ? toSide(faviconResult) : "skipped",
     now: now(),
     axe,
+    psi,
   })
   const scored = scoreChecks(raw, catalog.categories)
   const result: AuditResult = {
@@ -225,7 +229,8 @@ export async function runAudit(input: string, opts: AuditOptions = {}): Promise<
   const custom = opts.fetch
   const fetcher: Fetcher = custom ? (url, init) => custom(url, init) : (url, init) => fetch(url, init)
   try {
-    return await audit(input, fetcher, now, lang, opts.allowLocal ?? false, opts.browser)
+    const psiKey = opts.psiKey === undefined ? (typeof process !== "undefined" ? process.env.AWNING_PSI_KEY?.trim() || null : null) : opts.psiKey
+    return await audit(input, fetcher, now, lang, opts.allowLocal ?? false, opts.browser, psiKey, custom ?? fetch)
   } catch (err) {
     const fail = makeFailures(catalogFor(lang).failures, lang)
     const out = fail.failure("engine")
