@@ -27,7 +27,7 @@ jobs:
           cache: npm
           cache-dependency-path: site/package-lock.json
       - run: npm ci
-      - run: cp ../docs/demo.gif ../docs/report.png public/
+      - run: mkdir -p public && cp ../docs/demo.gif ../docs/report.png public/
       - run: npm run build
       - name: Push to gh-pages
         working-directory: site/dist
