@@ -1,7 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.1.1
 
+- Fixed the Claude Code install commands in the README: `/plugin marketplace add ontoja/awning`, then `/plugin install awning@awning`. The README also links to a prompt that lets an AI agent install Awning.
 - Sites under a subpath, such as GitHub Pages project sites, get the http to https check on their own path and a sitemap found in their own folder.
 - Pages about software (schema.org `SoftwareApplication`) skip the phone, address, opening hours and map checks, which only apply to local businesses.
 - GitHub profiles count as social links.
