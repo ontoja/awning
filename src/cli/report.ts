@@ -1,4 +1,5 @@
 import { resolve } from "node:path"
+import { shown } from "./paths.ts"
 import type { Lang } from "../core/types.ts"
 import { runAudit } from "../core/run.ts"
 import { buildReport } from "../report/build.ts"
@@ -16,7 +17,7 @@ export async function reportCommand(url: string | undefined, args: ReportArgs) {
       process.exit(3)
     }
     after = await saveAudit(dir, audit.result)
-    process.stdout.write(`Audited ${audit.result.url}: ${audit.result.score}/100, saved to ${after}\n`)
+    process.stdout.write(`Audited ${audit.result.url}: ${audit.result.score}/100, saved to ${shown(after!)}\n`)
   }
   const outcome = await buildReport({ dir, lang: args.langSet ? args.lang : undefined, before: args.before, after, out: args.out, pdf: args.pdf })
   if (!outcome.ok) {
@@ -24,8 +25,8 @@ export async function reportCommand(url: string | undefined, args: ReportArgs) {
     process.exit(2)
   }
   const score = outcome.before ? `${outcome.before.score} → ${outcome.after.score}` : `${outcome.after.score}`
-  process.stdout.write(`Created ${outcome.path} (score ${score}).\n`)
-  if (outcome.pdf?.ok) process.stdout.write(`Created ${outcome.pdf.path}.\n`)
+  process.stdout.write(`Created ${shown(outcome.path)} (score ${score}).\n`)
+  if (outcome.pdf?.ok) process.stdout.write(`Created ${shown(outcome.pdf.path)}.\n`)
   else if (outcome.pdf) process.stderr.write(`awning: PDF not created. ${outcome.pdf.message}\n`)
   if (!outcome.before) process.stdout.write("Tip: save an audit before your work (awning audit <url> --save) to show before and after.\n")
 }

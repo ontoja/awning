@@ -2,7 +2,21 @@
 
 Audit, fix and hand over small business websites.
 
-Awning is a toolkit for freelancers who build websites for local businesses. It checks a site the way a customer and Google see it: security, mobile, speed, search visibility, contact details, privacy and accessibility. Every finding comes with a plain-language fix you can pass on to the client, and a code fix for the framework the site is built with.
+[![CI](https://github.com/ontoja/awning/actions/workflows/ci.yml/badge.svg)](https://github.com/ontoja/awning/actions/workflows/ci.yml) [![npm](https://img.shields.io/npm/v/@awninghq/cli)](https://www.npmjs.com/package/@awninghq/cli) [![MIT](https://img.shields.io/badge/license-MIT-black)](LICENSE)
+
+Awning is an open source toolkit for freelancers who build websites for local businesses: hair salons, plumbers, dentists, restaurants. It covers the whole job, from the client's brief to a report the client understands, and it works as a CLI, an MCP server and a Claude Code plugin.
+
+![Awning audits a salon site, prints its schema.org data and writes a before-and-after report](docs/demo.gif)
+
+| Step | What you get | Command |
+| --- | --- | --- |
+| Brief | Offline questionnaire for the client, then a site plan with pages, SEO titles and copy drafts | `awning brief form` |
+| Audit | 46 checks the way customers and Google see the site, in plain English or Polish | `awning audit client.com` |
+| Fix | A fix plan for Next.js, Astro, static HTML or WordPress | `awning fix-plan localhost:3000 --allow-local` |
+| Local SEO | schema.org LocalBusiness, name/address/phone checks, sitemap, Google Business Profile checklist | `awning seo schema` |
+| Handover | Branded report with the score before and after, as HTML and PDF | `awning report --pdf` |
+
+Everything runs on your machine. No account, no API key, no tracking. Try it on the [example salon site](examples/salon), or see the [project page](https://ontoja.github.io/awning/).
 
 
 ## Use it in Claude Code
@@ -11,7 +25,7 @@ Awning is a toolkit for freelancers who build websites for local businesses. It 
 /plugin install awning --marketplace ontoja/awning
 ```
 
-Then ask Claude to "audit my client's site", "fix what the audit found", "set up local SEO" or "plan a site from these call notes" or "make the handover report". The plugin adds five skills and an MCP server:
+Then ask Claude to "audit my client's site", "fix what the audit found", "set up local SEO", "plan a site from these call notes" or "make the handover report". The plugin adds five skills and an MCP server:
 
 - **awning-audit** audits a site and explains the results.
 - **awning-fix** detects the framework (Next.js, Astro, static HTML or WordPress), shows a fix plan grouped into code, content and hosting changes, and edits code only after you approve it. Then it re-audits your local dev server to confirm.
@@ -64,7 +78,7 @@ npx @awninghq/cli fix-plan localhost:3000 --allow-local --project .
 
 ## What it checks
 
-45 checks in seven categories, using only the page's HTML and headers, with no browser and no API key:
+46 checks in seven categories, using only the page's HTML and headers, with no browser and no API key:
 
 - **Security:** HTTPS, http to https redirect, mixed content, HSTS
 - **Mobile:** viewport, responsive layout, fixed widths, tappable phone number
@@ -78,6 +92,14 @@ The browser scan needs two optional packages:
 
 ```bash
 npm i -D playwright axe-core && npx playwright install chromium
+```
+
+For Google's Lighthouse score and Core Web Vitals, set a free [PageSpeed Insights API key](https://developers.google.com/speed/docs/insights/v5/get-started) as `AWNING_PSI_KEY`. The audit then adds a PageSpeed check to the speed score.
+
+### In CI
+
+```yaml
+- run: npx @awninghq/cli audit https://staging.client-site.com --fail-under 80
 ```
 
 ## Local SEO
@@ -127,6 +149,8 @@ Save an audit before you start. When the work is done:
 npx @awninghq/cli report https://client-site.com --pdf
 ```
 
+![Handover report: score 52 before, 96 after](docs/report.png)
+
 This audits the site again and writes `awning-report.html` (and a PDF when Playwright is installed): the score before and after, the score in every area, what was done, what is worth doing next, a launch checklist and care instructions, with your name, logo and colour from the `freelancer` section of `awning.config.json`. The lists come from `.awning/changes.md`, `.awning/instructions.md` and `.awning/next-steps.md`, one item per line. In Claude Code the **awning-handoff** skill writes them for you in plain language, in English or Polish.
 
 ## Use it as a library
@@ -142,6 +166,8 @@ Results keep language-neutral data, so `localize(result, "pl")` re-renders the s
 
 ## Development
 
+Node 22.18 or newer runs the TypeScript sources directly, with no build step.
+
 ```bash
 npm install
 ```
@@ -149,6 +175,12 @@ npm install
 ```bash
 npm test
 ```
+
+```bash
+node src/cli/index.ts audit example.com
+```
+
+Ideas and bug reports are welcome in [issues](https://github.com/ontoja/awning/issues). New checks, framework recipes and translations are the most useful contributions.
 
 ## License
 

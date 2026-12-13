@@ -58,7 +58,7 @@ export async function buildReport(opts: BuildReportOptions): Promise<BuildReport
   const instructions = opts.instructions ?? (await lines(join(dir, ".awning", "instructions.md")))
   const nextSteps = opts.nextSteps ?? (await lines(join(dir, ".awning", "next-steps.md")))
   const lang = opts.lang ?? cfg?.lang ?? after.lang
-  const html = renderReport({ lang, before, after, business: cfg?.business?.name, changes, instructions, nextSteps, freelancer: cfg?.freelancer ?? null })
+  const html = renderReport({ lang, before, after, business: cfg?.business?.name, site: cfg?.site, changes, instructions, nextSteps, freelancer: cfg?.freelancer ?? null })
   const path = resolve(dir, opts.out ?? "awning-report.html")
   await writeFile(path, html)
   const pdf = opts.pdf ? await exportPdf(html, path.replace(/\.html?$/i, "") + ".pdf") : null

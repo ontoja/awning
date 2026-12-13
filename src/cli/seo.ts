@@ -1,4 +1,5 @@
 import { resolve } from "node:path"
+import { shown } from "./paths.ts"
 import type { Lang } from "../core/types.ts"
 import { fetchPage } from "../core/run.ts"
 import { detectFramework } from "../frameworks/detect.ts"
@@ -65,7 +66,7 @@ export async function initCommand(url: string | undefined, args: SeoArgs) {
   const empty = Object.entries({ name: profile.name, type: profile.type, phone: profile.phone, street: profile.address?.street, city: profile.address?.city, postalCode: profile.address?.postalCode, country: profile.address?.country })
     .filter(([, v]) => !v)
     .map(([k]) => k)
-  out(`Created ${path}${url ? ` with details found on ${url}` : ""}.`)
+  out(`Created ${shown(path)}${url ? ` with details found on ${url}` : ""}.`)
   if (empty.length) out(`Fill in: ${empty.join(", ")}.`)
   if (!profile.hours) out(`Add opening hours, for example "hours": { "mo": ["09:00-17:00"], "sa": ["10:00-14:00"], "su": [] } (an empty list means closed).`)
 }
@@ -78,7 +79,7 @@ export async function seoCommand(sub: string | undefined, target: string | undef
     if (args.json) return out(JSON.stringify(schema, null, 2))
     const { framework, label } = await detectFramework(dir)
     const snippet = schemaSnippet(schema, framework)
-    out(`# ${snippet.file} (${label})\n\n${snippet.code}\n${snippet.note}`)
+    out(`# ${snippet.file}${framework === "unknown" ? "" : ` (${label})`}\n\n${snippet.code}\n${snippet.note}`)
     const missing = missingForSchema(profile!)
     if (missing.length) err(`add these to ${CONFIG_FILE} for richer results: ${missing.join(", ")}`)
     return
@@ -98,7 +99,7 @@ export async function seoCommand(sub: string | undefined, target: string | undef
     const { framework, label } = await detectFramework(dir)
     const files = sitemapSnippets(site.startsWith("http") ? site : `https://${site}`, args.paths, framework)
     if (args.json) return out(JSON.stringify(files, null, 2))
-    return out(files.map((f) => `# ${f.file} (${label})\n\n${f.code}\n${f.note}`).join("\n\n"))
+    return out(files.map((f) => `# ${f.file}${framework === "unknown" ? "" : ` (${label})`}\n\n${f.code}\n${f.note}`).join("\n\n"))
   }
   if (sub === "gbp") return out(gbpChecklist(args.lang, await business(dir, false)))
   err(`unknown seo command "${sub ?? ""}". Use: schema, check, sitemap, gbp`)

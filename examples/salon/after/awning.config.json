@@ -1,0 +1,12 @@
+{
+  "lang": "en",
+  "site": "https://annas-hair.example/",
+  "business": {
+    "name": "Anna's Hair Studio",
+    "type": "hair salon",
+    "phone": "+44 113 496 0000",
+    "email": "hello@annas-hair.example",
+    "address": { "street": "12 Park Row", "city": "Leeds", "postalCode": "LS1 5HD", "country": "GB" }
+  },
+  "freelancer": { "name": "Sam Rivers", "url": "https://samrivers.example", "email": "sam@samrivers.example" }
+}

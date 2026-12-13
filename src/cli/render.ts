@@ -1,4 +1,5 @@
 import type { AuditCheck, AuditResult, AuditStatus } from "../core/types.ts"
+import { shown as shownPath } from "./paths.ts"
 import { CATEGORY_ORDER } from "../core/score.ts"
 import { catalogFor } from "../i18n/index.ts"
 
@@ -68,7 +69,7 @@ export function renderAudit(result: AuditResult, opts: Options): string {
     `  ${paint("green", `${count("pass")} passed`)}  ${paint("yellow", `${count("warn")} to improve`)}  ${paint("red", `${count("fail")} failed`)}  ${paint("gray", `${count("info")} not applicable`)}`,
   )
   if (!opts.verbose) out.push(paint("gray", "  Run with --verbose to see every check, or --json for the raw result."))
-  if (opts.savedTo) out.push(paint("gray", `  Saved to ${opts.savedTo}`))
+  if (opts.savedTo) out.push(paint("gray", `  Saved to ${shownPath(opts.savedTo)}`))
   out.push("")
   return out.join("\n")
 }

@@ -9,6 +9,7 @@ export type ReportInput = {
   after: AuditResult
   before?: AuditResult | null
   business?: string
+  site?: string
   changes?: string[]
   instructions?: string[]
   nextSteps?: string[]
@@ -125,6 +126,7 @@ export function renderReport(input: ReportInput): string {
   const before = input.before ? localize(input.before, lang) : null
   const date = (input.date ?? new Date(after.fetchedAt)).toLocaleDateString(lang === "pl" ? "pl-PL" : "en-GB", { year: "numeric", month: "long", day: "numeric" })
   const business = input.business?.trim() || after.host
+  const siteUrl = after.local && input.site ? input.site : after.url
   const f = input.freelancer
 
   const brand = f
@@ -138,6 +140,7 @@ export function renderReport(input: ReportInput): string {
 
   const beforeCat = new Map((before?.categories ?? []).map((c) => [c.id, c.score]))
   const rows = after.categories
+    .filter((c) => c.total > 0)
     .map((c) => {
       const old = beforeCat.get(c.id)
       const oldBar = old !== undefined ? `<b style="width:${Math.max(0, Math.min(100, old))}%"></b>` : ""
@@ -181,7 +184,7 @@ export function renderReport(input: ReportInput): string {
 <main>
 ${brand}
 <h1>${esc(ui.title)}</h1>
-<p class="meta">${esc(business)} · <a href="${esc(after.url)}">${esc(after.url.replace(/^https?:\/\//, "").replace(/\/$/, ""))}</a> · ${esc(date)}</p>
+<p class="meta">${esc(business)} · <a href="${esc(siteUrl)}">${esc(siteUrl.replace(/^https?:\/\//, "").replace(/\/$/, ""))}</a> · ${esc(date)}</p>
 <section><h2>${ui.score}</h2>${scoreBlock}<p class="method">${esc(ui.method)}${browserSkipped ? ` ${esc(ui.browserNote)}` : ""}</p></section>
 <section><h2>${ui.categories}</h2><table>${rows}</table></section>
 ${changesBlock}

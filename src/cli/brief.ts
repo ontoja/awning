@@ -1,4 +1,5 @@
 import { readFile, writeFile } from "node:fs/promises"
+import { shown } from "./paths.ts"
 import { resolve } from "node:path"
 import type { Lang } from "../core/types.ts"
 import { loadConfig } from "../seo/profile.ts"
@@ -37,7 +38,7 @@ export async function briefCommand(sub: string | undefined, target: string | und
     })
     const path = resolve(args.out ?? `brief-form${args.name ? `-${args.name.toLowerCase().normalize("NFD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}` : ""}.html`)
     await writeFile(path, html)
-    return out(`Created ${path}. Send it to the client: it works offline, and the client sends back a .json file or pasted text for "awning brief import".`)
+    return out(`Created ${shown(path)}. Send it to the client: it works offline, and the client sends back a .json file or pasted text for "awning brief import".`)
   }
   if (sub === "import") {
     if (!target) fail('missing file. Example: awning brief import answers.json (use "-" to read pasted text from stdin)')
@@ -46,7 +47,7 @@ export async function briefCommand(sub: string | undefined, target: string | und
     if (!outcome.ok) return
     const path = await saveBrief(dir, outcome.brief)
     if (args.json) return out(JSON.stringify(outcome.brief, null, 2))
-    out(`Saved ${path}.`)
+    out(`Saved ${shown(path)}.`)
     if (outcome.brief.missing.length) out(`Still missing: ${outcome.brief.missing.join(", ")}.`)
     return out('Next: "awning brief plan" for the site plan, or ask Claude to write the copy with the awning-brief skill.')
   }
@@ -57,7 +58,7 @@ export async function briefCommand(sub: string | undefined, target: string | und
     const paths = await saveSitePlan(dir, plan)
     if (args.json) return out(JSON.stringify(plan, null, 2))
     out(sitePlanToMarkdown(plan))
-    return out(`Saved ${paths.markdown} and ${paths.json}. The copy is empty: the awning-brief skill in Claude Code writes the drafts.`)
+    return out(`Saved ${shown(paths.markdown)} and ${shown(paths.json)}. The copy is empty: the awning-brief skill in Claude Code writes the drafts.`)
   }
   fail(`unknown brief command "${sub ?? ""}". Use: form, import, plan`)
 }
