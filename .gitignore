@@ -3,6 +3,8 @@ dist
 .awning
 .DS_Store
 *.log
-site/demo.gif
-site/report.png
 launch/
+site/node_modules/
+site/dist/
+site/public/demo.gif
+site/public/report.png
