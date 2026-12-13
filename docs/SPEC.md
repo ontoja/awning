@@ -46,7 +46,7 @@ awning/
   test/
 ```
 
-One published package keeps installation to one line: `npx @awning/cli audit example.com` (the name `awning` was refused by npm as too similar to an existing package). The plugin's `.mcp.json` runs `npx -y @awning/cli mcp`.
+One published package keeps installation to one line: `npx @awninghq/cli audit example.com` (npm refused the name `awning` as too similar to an existing package, and the `awning` scope is taken). The plugin's `.mcp.json` runs `npx -y @awninghq/cli mcp`.
 
 ## 4. Data model
 
