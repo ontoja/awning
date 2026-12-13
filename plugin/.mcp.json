@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "awning": {
+      "command": "npx",
+      "args": ["-y", "awning@latest", "mcp"]
+    }
+  }
+}

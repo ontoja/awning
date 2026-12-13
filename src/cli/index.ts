@@ -6,11 +6,16 @@ import { runAudit } from "../core/run.ts"
 import { isLang, LANGS } from "../i18n/index.ts"
 import { VERSION } from "../version.ts"
 import { renderAudit } from "./render.ts"
+import { detectFramework } from "../frameworks/detect.ts"
+import { buildFixPlan, planToMarkdown } from "../frameworks/plan.ts"
+import { resolve } from "node:path"
 
 const HELP = `awning ${VERSION}
 
 Usage
-  awning audit <url> [options]
+  awning audit <url> [options]       Audit a site
+  awning fix-plan <url> [options]    Turn the audit into a fix plan for the site's framework
+  awning mcp                         Start the MCP server on stdio
 
 Options
   --lang <en|pl>       Language of findings and fixes (default: en)
@@ -21,6 +26,7 @@ Options
   --browser            Also scan accessibility in a real browser (needs playwright and axe-core)
   --save               Save the result as JSON in .awning/audits
   --save-dir <dir>     Save the result as JSON in another folder
+  --project <dir>      Source folder of the site, for fix-plan (default: current folder)
   --no-color           Disable colours
   -v, --version        Print the version
   -h, --help           Print this help
@@ -29,6 +35,7 @@ Examples
   npx awning audit example.com
   npx awning audit localhost:3000 --allow-local
   npx awning audit example.com --lang pl --save
+  npx awning fix-plan localhost:3000 --allow-local --project .
 `
 
 function fail(message: string): never {
@@ -52,6 +59,7 @@ async function main(argv: string[]) {
         save: { type: "boolean" },
         "save-dir": { type: "string" },
         "no-color": { type: "boolean" },
+        project: { type: "string" },
         version: { type: "boolean", short: "v" },
         help: { type: "boolean", short: "h" },
       },
@@ -63,8 +71,12 @@ async function main(argv: string[]) {
   if (values.version) return void process.stdout.write(`${VERSION}\n`)
   const [command, target] = positionals
   if (values.help || !command) return void process.stdout.write(HELP)
-  if (command !== "audit") fail(`unknown command "${command}". Run "awning --help" for usage.`)
-  if (!target) fail(`missing URL. Example: awning audit example.com`)
+  if (command === "mcp") {
+    const { startStdioServer } = await import("../mcp/server.ts")
+    return startStdioServer()
+  }
+  if (command !== "audit" && command !== "fix-plan") fail(`unknown command "${command}". Run "awning --help" for usage.`)
+  if (!target) fail(`missing URL. Example: awning ${command} example.com`)
 
   const lang = values.lang ?? process.env.AWNING_LANG ?? "en"
   if (!isLang(lang)) fail(`unsupported language "${lang}". Use one of: ${LANGS.join(", ")}`)
@@ -75,7 +87,21 @@ async function main(argv: string[]) {
   }
 
   const color = !values["no-color"] && !values.json && !process.env.NO_COLOR && process.stdout.isTTY === true
-  const out = await runAudit(target, { lang, allowLocal: values["allow-local"] ?? false, browser: values.browser ?? false })
+  const auditing = runAudit(target, { lang, allowLocal: values["allow-local"] ?? false, browser: values.browser ?? false })
+
+  if (command === "fix-plan") {
+    const [out, detection] = await Promise.all([auditing, detectFramework(resolve(values.project ?? "."))])
+    if (!out.ok) {
+      process.stderr.write(`awning: ${out.message}\n`)
+      process.exit(3)
+    }
+    const plan = buildFixPlan(out.result, detection)
+    if (values.json) process.stdout.write(`${JSON.stringify({ ...plan, files: detection.files }, null, 2)}\n`)
+    else process.stdout.write(`${planToMarkdown(plan)}\n`)
+    return
+  }
+
+  const out = await auditing
 
   if (!out.ok) {
     if (values.json) process.stdout.write(`${JSON.stringify(out, null, 2)}\n`)

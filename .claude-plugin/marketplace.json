@@ -1,0 +1,13 @@
+{
+  "name": "awning",
+  "owner": { "name": "Adam Natkaniec", "url": "https://github.com/ontoja" },
+  "metadata": { "description": "Audit, fix and hand over small business websites." },
+  "plugins": [
+    {
+      "name": "awning",
+      "source": "./plugin",
+      "description": "Audit small business websites (security, mobile, speed, SEO, contact, GDPR, accessibility) and fix them in Next.js, Astro, HTML or WordPress after your approval.",
+      "category": "development"
+    }
+  ]
+}

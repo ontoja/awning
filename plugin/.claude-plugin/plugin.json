@@ -1,0 +1,10 @@
+{
+  "name": "awning",
+  "version": "0.0.0",
+  "description": "Audit, fix and hand over small business websites. For freelance web developers.",
+  "author": { "name": "Adam Natkaniec", "url": "https://github.com/ontoja" },
+  "homepage": "https://github.com/ontoja/awning",
+  "repository": "https://github.com/ontoja/awning",
+  "license": "MIT",
+  "keywords": ["website-audit", "seo", "local-seo", "gdpr", "accessibility", "freelance"]
+}
