@@ -4,6 +4,8 @@ export type Tag = {
   inHead: boolean
   text: string
   fields: string[]
+  inLabel: boolean
+  innerName: string
 }
 
 export type Doc = {
@@ -20,6 +22,11 @@ const CAPTURE_LIMIT = new Map<string, number>([
   ["h1", 500],
   ["button", 200],
   ["label", 500],
+  ["h2", 300],
+  ["h3", 300],
+  ["h4", 300],
+  ["h5", 300],
+  ["h6", 300],
   ["form", 4000],
   ["footer", 4000],
   ["address", 1000],
@@ -229,8 +236,13 @@ export function parseHtml(input: string): Doc {
     i = j
 
     if (name === "body" || !HEAD_OK.has(name)) headEnded = true
-    const tag: Tag = { name, attrs, inHead: !headEnded, text: "", fields: [] }
+    const tag: Tag = { name, attrs, inHead: !headEnded, text: "", fields: [], inLabel: open.has("label"), innerName: "" }
     for (const key in attrs) attrs[key] = decodeEntities(attrs[key])
+    const named = name === "img" ? (attrs.alt ?? attrs["aria-label"] ?? "") : name === "svg" ? (attrs["aria-label"] ?? "") : ""
+    if (named.trim()) for (const holder of ["a", "button"]) {
+      const host = open.get(holder)
+      if (host && host.innerName.length < 200) host.innerName = `${host.innerName} ${named.trim()}`.trim()
+    }
     if (tags.length < MAX_TAGS) tags.push(tag)
 
     const form = open.get("form")
@@ -246,6 +258,10 @@ export function parseHtml(input: string): Doc {
       const limit = RAW_LIMIT.get(name) ?? 20_000
       const content = html.slice(i, Math.min(contentEnd, i + limit))
       tag.text = name === "title" || name === "textarea" ? decodeEntities(content).replace(/\s+/g, " ").trim() : content
+      if (name === "title" && tag.text) for (const holder of ["a", "button"]) {
+        const host = open.get(holder)
+        if (host && host.innerName.length < 200) host.innerName = `${host.innerName} ${tag.text}`.trim()
+      }
       i = after
     }
   }

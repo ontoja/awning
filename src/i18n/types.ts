@@ -21,7 +21,7 @@ export type Catalog = {
   lang: Lang
   categories: Record<AuditCategoryId, string>
   grades: Record<AuditGrade, string>
-  common: Record<"notHttps" | "skipped" | "thin" | "local", string>
+  common: Record<"notHttps" | "skipped" | "thin" | "local" | "browserOff", string>
   summary: (grade: AuditGrade, fails: number, warns: number, f: Fmt) => string
   failures: Record<AuditFailureReason, string> & {
     dns: string

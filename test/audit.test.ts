@@ -140,7 +140,7 @@ const g = goodOut.ok ? goodOut.result : null
 const byId = (r, id) => r.checks.find((c) => c.id === id)
 ok(g && g.score >= 90, `well-built page scores high (${g?.score})`)
 ok(g && g.grade === "good", "well-built page is graded good")
-ok(g && g.categories.length === 6, "six categories returned")
+ok(g && g.categories.length === 7, "seven categories returned")
 ok(g && g.checks.length >= 30, `roughly thirty checks (${g?.checks.length})`)
 ok(good.calls.length <= 6, `at most six requests (${good.calls.length})`)
 ok(g && g.host === "salon-ania.pl" && g.url === "https://salon-ania.pl/", "host and url reported")
@@ -614,7 +614,7 @@ ok(summaryText("medium", 2, 3).startsWith("Strona działa, ale ma 2 wyraźne pro
 ok(summaryText("weak", 5, 1).includes("5 wyraźnych problemów i 1 rzecz"), "weak summary uses Polish plurals")
 
 ok(GRADE_LABEL.good && GRADE_LABEL.medium && GRADE_LABEL.weak, "grade labels defined")
-ok(Object.keys(CATEGORY_LABEL).length === 6, "category labels defined")
+ok(Object.keys(CATEGORY_LABEL).length === 7, "category labels defined")
 
 test(`audit engine: ${passed + failures} assertions`, () => {
   assert.deepEqual(failed, [])

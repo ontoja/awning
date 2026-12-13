@@ -18,6 +18,7 @@ Options
   --verbose            Also list checks that passed
   --fail-under <n>     Exit with code 1 when the score is below n (for CI)
   --allow-local        Allow localhost, private IPs and ports (local dev servers)
+  --browser            Also scan accessibility in a real browser (needs playwright and axe-core)
   --save               Save the result as JSON in .awning/audits
   --save-dir <dir>     Save the result as JSON in another folder
   --no-color           Disable colours
@@ -47,6 +48,7 @@ async function main(argv: string[]) {
         verbose: { type: "boolean" },
         "fail-under": { type: "string" },
         "allow-local": { type: "boolean" },
+        browser: { type: "boolean" },
         save: { type: "boolean" },
         "save-dir": { type: "string" },
         "no-color": { type: "boolean" },
@@ -73,7 +75,7 @@ async function main(argv: string[]) {
   }
 
   const color = !values["no-color"] && !values.json && !process.env.NO_COLOR && process.stdout.isTTY === true
-  const out = await runAudit(target, { lang, allowLocal: values["allow-local"] ?? false })
+  const out = await runAudit(target, { lang, allowLocal: values["allow-local"] ?? false, browser: values.browser ?? false })
 
   if (!out.ok) {
     if (values.json) process.stdout.write(`${JSON.stringify(out, null, 2)}\n`)

@@ -17,6 +17,7 @@ export const pl: Catalog = {
     seo: "Widoczność w Google",
     contact: "Kontakt",
     privacy: "Prywatność",
+    accessibility: "Dostępność",
   },
   grades: { good: "Dobra", medium: "Średnia", weak: "Słaba" },
   common: {
@@ -24,6 +25,7 @@ export const pl: Catalog = {
     skipped: "Nie udało się tego sprawdzić w wyznaczonym czasie.",
     thin: THIN,
     local: "Nie dotyczy, bo to lokalny serwer deweloperski.",
+    browserOff: "Nie sprawdzone. Uruchom audyt z opcją --browser, żeby sprawdzić kontrast kolorów i inne problemy, które wymagają prawdziwej przeglądarki.",
   },
   summary: (grade, fails, warns, f) => {
     const problems = fails ? f.n(fails, ["wyraźny problem", "wyraźne problemy", "wyraźnych problemów"]) : ""
@@ -514,6 +516,67 @@ export const pl: Catalog = {
           "Formularz zbiera dane (np. e-mail albo wiadomość), a nie widzę przy nim informacji, kto i w jakim celu je przetwarza. Taka informacja może być wymagana.",
       },
       fix: { missing: () => "Warto dodać pod formularzem krótką informację o administratorze danych z linkiem do polityki prywatności." },
+    },
+    "form-labels": {
+      title: "Etykiety pól formularza",
+      finding: {
+        noFields: () => "Na stronie nie ma pól formularza.",
+        pass: (p, f) => `${p.total === 1 ? "Jedyne pole formularza ma" : `Wszystkie ${f.n(p.total, ["pole", "pola", "pól"])} formularza mają`} etykietę, którą czytnik ekranu może odczytać.`,
+        missing: (p, f) =>
+          `${p.missing} z ${f.n(p.total, ["pola", "pól", "pól"])} formularza nie ma etykiety${p.placeholderOnly ? `, a ${p.placeholderOnly} opiera się tylko na podpowiedzi w polu, która znika podczas pisania i nie zawsze jest odczytywana` : ""}. Osoba korzystająca z czytnika ekranu nie będzie wiedziała, co wpisać.`,
+      },
+      fix: { label: () => 'Warto dodać do każdego pola widoczną etykietę <label for="id-pola"> albo umieścić pole wewnątrz <label>. Atrybut aria-label tylko wtedy, gdy widoczna etykieta naprawdę się nie mieści.' },
+    },
+    "heading-order": {
+      title: "Kolejność nagłówków",
+      finding: {
+        few: () => "Na stronie jest za mało nagłówków, żeby sprawdzić ich kolejność.",
+        pass: (p, f) => `${f.n(p.count, ["nagłówek ma", "nagłówki mają", "nagłówków ma"])} logiczną kolejność, bez pominiętych poziomów.`,
+        skipped: (p) => `Nagłówki pomijają poziom (po H${p.from} od razu jest H${p.to}). Osoby z czytnikiem ekranu poruszają się po nagłówkach i mogą pomyśleć, że czegoś brakuje.`,
+      },
+      fix: { order: () => "Warto używać poziomów nagłówków po kolei (H1, potem H2, potem H3), a ich wielkość ustawiać w CSS, a nie wyborem poziomu." },
+    },
+    "link-names": {
+      title: "Tekst linków",
+      finding: {
+        noLinks: () => "Na stronie nie ma linków.",
+        pass: (p, f) => `${p.total === 1 ? "Jedyny link ma" : `Wszystkie ${f.n(p.total, ["link", "linki", "linków"])} mają`} tekst albo opis.`,
+        unnamed: (p, f) =>
+          `${f.n(p.count, ["link nie ma", "linki nie mają", "linków nie ma"])} tekstu ani opisu${p.example ? ` (np. ${f.quote(p.example, 50)})` : ""}, zwykle to ikonka albo obrazek bez opisu. Czytnik ekranu odczyta je tylko jako „link”.`,
+      },
+      fix: { name: () => "Warto dodać do linku widoczny tekst, opis (alt) obrazka w środku albo atrybut aria-label, np. „Profil na Facebooku”." },
+    },
+    "button-names": {
+      title: "Tekst przycisków",
+      finding: {
+        noButtons: () => "Na stronie nie ma przycisków.",
+        pass: (p, f) => `${p.total === 1 ? "Jedyny przycisk ma" : `Wszystkie ${f.n(p.total, ["przycisk", "przyciski", "przycisków"])} mają`} tekst albo opis.`,
+        unnamed: (p, f) =>
+          `${f.n(p.count, ["przycisk nie ma", "przyciski nie mają", "przycisków nie ma"])} tekstu ani opisu, zwykle to sama ikonka, np. menu albo zamknięcie. Czytnik ekranu odczyta je tylko jako „przycisk”.`,
+      },
+      fix: { name: () => "Warto dodać do przycisków z samą ikonką tekst albo atrybut aria-label, np. aria-label=\"Otwórz menu\"." },
+    },
+    "iframe-title": {
+      title: "Tytuły osadzonych elementów",
+      finding: {
+        noFrames: () => "Na stronie nie ma osadzonych elementów (iframe).",
+        pass: () => "Wszystkie osadzone elementy (mapy, filmy) mają tytuł.",
+        missing: (p, f) => `${f.n(p.count, ["osadzony element (mapa, film) nie ma", "osadzone elementy (mapy, filmy) nie mają", "osadzonych elementów (map, filmów) nie ma"])} tytułu, więc osoba z czytnikiem ekranu nie wie, co to jest.`,
+      },
+      fix: { missing: () => 'Warto dodać do każdego iframe tytuł, np. title="Mapa dojazdu do salonu" albo title="Film: jak pracujemy".' },
+    },
+    "browser-scan": {
+      title: "Skan dostępności w przeglądarce",
+      finding: {
+        pass: () => "Skan w prawdziwej przeglądarce (axe-core) nie znalazł problemów z dostępnością, także z kontrastem kolorów.",
+        unavailable: (p) =>
+          p.reason === "missing"
+            ? "Skan w przeglądarce się nie uruchomił, bo nie ma zainstalowanego Playwright. Uruchom: npm i -D playwright axe-core && npx playwright install chromium"
+            : `Skan w przeglądarce się nie uruchomił: ${p.message}`,
+        issues: (p, f) =>
+          `Skan w prawdziwej przeglądarce (axe-core) znalazł ${f.n(p.count, ["rodzaj problemu", "rodzaje problemów", "rodzajów problemów"])}${p.severe ? `, w tym ${p.severe} poważnych` : ""}${p.contrast ? `, m.in. ${f.n(p.contrast, ["element", "elementy", "elementów"])} ze zbyt słabym kontrastem kolorów` : ""}: ${p.rules.join("; ")}.`,
+      },
+      fix: { issues: () => "Warto poprawić wymienione problemy, zaczynając od poważnych. Pełną listę reguł i liczbę elementów pokaże audyt z opcjami --browser --json." },
     },
   },
 }

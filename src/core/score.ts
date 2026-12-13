@@ -1,6 +1,6 @@
 import type { AuditCategory, AuditCategoryId, AuditGrade, RawCheck } from "./types.ts"
 
-export const CATEGORY_ORDER: AuditCategoryId[] = ["security", "mobile", "speed", "seo", "contact", "privacy"]
+export const CATEGORY_ORDER: AuditCategoryId[] = ["security", "mobile", "speed", "seo", "contact", "privacy", "accessibility"]
 
 export const CATEGORY_WEIGHT: Record<AuditCategoryId, number> = {
   security: 15,
@@ -9,6 +9,7 @@ export const CATEGORY_WEIGHT: Record<AuditCategoryId, number> = {
   seo: 20,
   contact: 15,
   privacy: 10,
+  accessibility: 10,
 }
 
 const VALUE = { pass: 1, warn: 0.5, fail: 0 } as const

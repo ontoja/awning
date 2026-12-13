@@ -26,7 +26,12 @@ export type CheckInput = {
   asset: Side
   favicon: Side
   now: number
+  axe: AxeSummary | null
 }
+
+export type AxeViolation = { id: string; impact: "critical" | "serious" | "moderate" | "minor" | null; help: string; nodes: number }
+
+export type AxeSummary = { ok: true; violations: AxeViolation[] } | { ok: false; reason: "missing" | "error"; message: string }
 
 type Def = { id: string; category: AuditCategoryId; weight: number }
 
@@ -40,7 +45,7 @@ const result = (def: Def, status: AuditStatus, variant: string, params: Params =
   fixVariant: status === "warn" || status === "fail" ? (fixVariant ?? variant) : null,
 })
 
-const COMMON = { notHttps: "@notHttps", skipped: "@skipped", local: "@local" } as const
+const COMMON = { notHttps: "@notHttps", skipped: "@skipped", local: "@local", browserOff: "@browserOff" } as const
 
 const rel = (tag: Tag) => (tag.attrs.rel ?? "").toLowerCase().split(/\s+/)
 
@@ -518,6 +523,75 @@ function privacyChecks(s: Signals): RawCheck[] {
   return out
 }
 
+const SKIP_INPUT = new Set(["hidden", "submit", "button", "reset", "image"])
+const hasName = (tag: Tag) => !!((tag.attrs["aria-label"] ?? "").trim() || (tag.attrs["aria-labelledby"] ?? "").trim() || (tag.attrs.title ?? "").trim())
+const hidden = (tag: Tag) => tag.attrs["aria-hidden"] === "true" || "hidden" in tag.attrs || /display\s*:\s*none/i.test(tag.attrs.style ?? "")
+
+function accessibilityChecks(input: CheckInput): RawCheck[] {
+  const { doc } = input
+  const out: RawCheck[] = []
+
+  const labelDef: Def = { id: "form-labels", category: "accessibility", weight: 2 }
+  const labelled = new Set(tagsOf(doc, "label").map((l) => (l.attrs.for ?? "").trim()).filter(Boolean))
+  const controls = doc.tags.filter((tag) => {
+    if (tag.name === "select" || tag.name === "textarea") return !hidden(tag)
+    if (tag.name !== "input") return false
+    return !SKIP_INPUT.has((tag.attrs.type ?? "text").trim().toLowerCase()) && !hidden(tag)
+  })
+  const unlabelled = controls.filter((tag) => !tag.inLabel && !hasName(tag) && !labelled.has((tag.attrs.id ?? "").trim()))
+  if (!controls.length) out.push(result(labelDef, "info", "noFields"))
+  else if (!unlabelled.length) out.push(result(labelDef, "pass", "pass", { total: controls.length }))
+  else {
+    const placeholderOnly = unlabelled.filter((tag) => (tag.attrs.placeholder ?? "").trim()).length
+    out.push(result(labelDef, unlabelled.length * 2 >= controls.length ? "fail" : "warn", "missing", { missing: unlabelled.length, total: controls.length, placeholderOnly }, "label"))
+  }
+
+  const headDef: Def = { id: "heading-order", category: "accessibility", weight: 1 }
+  const levels = doc.tags.filter((tag) => /^h[1-6]$/.test(tag.name) && !hidden(tag)).map((tag) => Number(tag.name[1]))
+  let skip: [number, number] | null = null
+  for (let i = 1; i < levels.length && !skip; i++) if (levels[i] > levels[i - 1] + 1) skip = [levels[i - 1], levels[i]]
+  if (levels.length < 2) out.push(result(headDef, "info", "few"))
+  else if (skip) out.push(result(headDef, "warn", "skipped", { from: skip[0], to: skip[1] }, "order"))
+  else out.push(result(headDef, "pass", "pass", { count: levels.length }))
+
+  const linkDef: Def = { id: "link-names", category: "accessibility", weight: 2 }
+  const links = tagsOf(doc, "a").filter((a) => a.attrs.href !== undefined && !hidden(a))
+  const emptyLinks = links.filter((a) => !a.text.trim() && !a.innerName && !hasName(a))
+  if (!links.length) out.push(result(linkDef, "info", "noLinks"))
+  else if (!emptyLinks.length) out.push(result(linkDef, "pass", "pass", { total: links.length }))
+  else {
+    const example = emptyLinks.map((a) => a.attrs.href.trim()).find(Boolean) ?? null
+    out.push(result(linkDef, emptyLinks.length >= 3 ? "fail" : "warn", "unnamed", { count: emptyLinks.length, example }, "name"))
+  }
+
+  const buttonDef: Def = { id: "button-names", category: "accessibility", weight: 2 }
+  const buttons = tagsOf(doc, "button").filter((b) => !hidden(b))
+  const emptyButtons = buttons.filter((b) => !b.text.trim() && !b.innerName && !hasName(b))
+  if (!buttons.length) out.push(result(buttonDef, "info", "noButtons"))
+  else if (!emptyButtons.length) out.push(result(buttonDef, "pass", "pass", { total: buttons.length }))
+  else out.push(result(buttonDef, emptyButtons.length >= 3 ? "fail" : "warn", "unnamed", { count: emptyButtons.length }, "name"))
+
+  const frameDef: Def = { id: "iframe-title", category: "accessibility", weight: 1 }
+  const frames = tagsOf(doc, "iframe").filter((f) => !hidden(f) && f.attrs.width !== "0" && f.attrs.height !== "0")
+  const untitled = frames.filter((f) => !hasName(f))
+  if (!frames.length) out.push(result(frameDef, "info", "noFrames"))
+  else if (!untitled.length) out.push(result(frameDef, "pass", "pass"))
+  else out.push(result(frameDef, "warn", "missing", { count: untitled.length }))
+
+  const axeDef: Def = { id: "browser-scan", category: "accessibility", weight: 3 }
+  if (!input.axe) out.push(result(axeDef, "info", COMMON.browserOff))
+  else if (!input.axe.ok) out.push(result(axeDef, "info", "unavailable", { reason: input.axe.reason, message: input.axe.message }))
+  else {
+    const v = input.axe.violations
+    const severe = v.filter((x) => x.impact === "critical" || x.impact === "serious")
+    const rules = v.slice(0, 5).map((x) => `${x.help} (${x.id})`)
+    const contrast = v.find((x) => x.id === "color-contrast")?.nodes ?? 0
+    if (!v.length) out.push(result(axeDef, "pass", "pass"))
+    else out.push(result(axeDef, severe.length ? "fail" : "warn", "issues", { count: v.length, severe: severe.length, rules, contrast }, "issues"))
+  }
+  return out
+}
+
 export function runChecks(input: CheckInput): { checks: RawCheck[]; tech: AuditTech; signals: Signals } {
   const signals = collectSignals(input.doc, input.finalUrl, input.headers, input.now)
   const checks = [
@@ -527,6 +601,7 @@ export function runChecks(input: CheckInput): { checks: RawCheck[]; tech: AuditT
     ...seoChecks(input, signals),
     ...contactChecks(input, signals),
     ...privacyChecks(signals),
+    ...accessibilityChecks(input),
   ]
   return { checks, tech: { generator: signals.generator, builder: signals.builder }, signals }
 }

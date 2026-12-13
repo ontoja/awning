@@ -4,7 +4,7 @@ import { HELPER_TIMEOUT_MS, MAIN_TIMEOUT_MS, MAX_HTML_BYTES, MAX_REDIRECTS, crea
 import type { FetchContext, FetchError, Fetched, Fetcher } from "./fetch.ts"
 import { parseHtml } from "./parse.ts"
 import { hasIconLink, pickAsset, robotsInfo, runChecks } from "./checks.ts"
-import type { Side } from "./checks.ts"
+import type { AxeSummary, Side } from "./checks.ts"
 import { scoreChecks } from "./score.ts"
 import { sameSite } from "./signals.ts"
 import { catalogFor, fmtFor, renderCheck } from "../i18n/index.ts"
@@ -13,6 +13,7 @@ import type { Catalog } from "../i18n/types.ts"
 export type AuditOptions = {
   lang?: Lang
   allowLocal?: boolean
+  browser?: boolean | ((url: string) => Promise<AxeSummary>)
   fetch?: typeof fetch
   now?: () => number
 }
@@ -97,7 +98,7 @@ async function loadMain(ctx: FetchContext, url: URL, local: boolean) {
   return { page: first, httpsProblem }
 }
 
-async function audit(input: string, fetcher: Fetcher, now: () => number, lang: Lang, allowLocal: boolean): Promise<AuditOutcome> {
+async function audit(input: string, fetcher: Fetcher, now: () => number, lang: Lang, allowLocal: boolean, browser: AuditOptions["browser"]): Promise<AuditOutcome> {
   const catalog = catalogFor(lang)
   const fail = makeFailures(catalog.failures, lang)
   const checked = parseSiteInput(input, { allowLocal })
@@ -144,10 +145,12 @@ async function audit(input: string, fetcher: Fetcher, now: () => number, lang: L
 
   const assetUrl = pickAsset(doc, finalUrl)
   const needFavicon = !hasIconLink(doc)
-  const [sitemapResult, assetResult, faviconResult] = await Promise.all([
+  const scan = !browser ? null : typeof browser === "function" ? browser : (await import("../browser/axe.ts")).runAxe
+  const [sitemapResult, assetResult, faviconResult, axe] = await Promise.all([
     safeFetch(ctx, sitemapUrl, helper(20_000, 2, "application/xml,text/xml,*/*;q=0.5")),
     assetUrl ? safeFetch(ctx, assetUrl, helper(0, 1)) : Promise.resolve(null),
     needFavicon ? safeFetch(ctx, new URL("/favicon.ico", origin), helper(0, 2, "image/*,*/*;q=0.5")) : Promise.resolve(null),
+    scan ? scan(finalUrl.href) : Promise.resolve(null),
   ])
 
   const { checks: raw, tech } = runChecks({
@@ -168,6 +171,7 @@ async function audit(input: string, fetcher: Fetcher, now: () => number, lang: L
     asset: assetResult ? toSide(assetResult) : "skipped",
     favicon: faviconResult ? toSide(faviconResult) : "skipped",
     now: now(),
+    axe,
   })
   const scored = scoreChecks(raw, catalog.categories)
   const result: AuditResult = {
@@ -195,7 +199,7 @@ export async function runAudit(input: string, opts: AuditOptions = {}): Promise<
   const custom = opts.fetch
   const fetcher: Fetcher = custom ? (url, init) => custom(url, init) : (url, init) => fetch(url, init)
   try {
-    return await audit(input, fetcher, now, lang, opts.allowLocal ?? false)
+    return await audit(input, fetcher, now, lang, opts.allowLocal ?? false, opts.browser)
   } catch (err) {
     const fail = makeFailures(catalogFor(lang).failures, lang)
     const out = fail.failure("engine")

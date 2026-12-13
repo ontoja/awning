@@ -17,6 +17,7 @@ export const en: Catalog = {
     seo: "Search visibility",
     contact: "Contact",
     privacy: "Privacy",
+    accessibility: "Accessibility",
   },
   grades: { good: "Good", medium: "Fair", weak: "Poor" },
   common: {
@@ -24,6 +25,7 @@ export const en: Catalog = {
     skipped: "Could not be checked within the time limit.",
     thin: THIN,
     local: "Not applicable on a local development server.",
+    browserOff: "Not checked. Run the audit with --browser to test colour contrast and other issues that need a real browser.",
   },
   summary: (grade, fails, warns, f) => {
     const problems = fails ? f.n(fails, ["clear problem", "clear problems"]) : ""
@@ -488,6 +490,66 @@ export const en: Catalog = {
         missing: () => "The form collects data (for example an email or a message), but I see no notice about who processes it and why. Such a notice may be required.",
       },
       fix: { missing: () => "Add a short note under the form naming the data controller, with a link to the privacy policy." },
+    },
+    "form-labels": {
+      title: "Form field labels",
+      finding: {
+        noFields: () => "There are no form fields on the page.",
+        pass: (p, f) => `All ${f.n(p.total, ["form field has", "form fields have"])} a label that screen readers can announce.`,
+        missing: (p) =>
+          `${p.missing} of ${p.total} form fields ${p.missing === 1 ? "has" : "have"} no label${p.placeholderOnly ? `, and ${p.placeholderOnly === 1 ? "one relies" : `${p.placeholderOnly} rely`} only on placeholder text, which disappears while typing and is not read reliably` : ""}. Screen reader users will not know what to type.`,
+      },
+      fix: { label: () => 'Give every field a visible <label for="field-id">, or wrap the field in a <label>. Use aria-label only when a visible label really does not fit.' },
+    },
+    "heading-order": {
+      title: "Heading order",
+      finding: {
+        few: () => "The page has too few headings to check their order.",
+        pass: (p, f) => `The ${f.n(p.count, ["heading", "headings"])} follow a logical order without skipped levels.`,
+        skipped: (p) => `The headings skip a level (H${p.from} is followed by H${p.to}). Screen reader users navigate by headings and may think something is missing.`,
+      },
+      fix: { order: () => "Use heading levels in order (H1, then H2, then H3) and style them with CSS instead of picking a level for its size." },
+    },
+    "link-names": {
+      title: "Link text",
+      finding: {
+        noLinks: () => "There are no links on the page.",
+        pass: (p, f) => `All ${f.n(p.total, ["link has", "links have"])} text or a description.`,
+        unnamed: (p, f) =>
+          `${f.n(p.count, ["link has", "links have"])} no text or description${p.example ? ` (for example ${f.quote(p.example, 50)})` : ""}, often an icon or image without alt text. Screen readers announce them as just “link”.`,
+      },
+      fix: { name: () => "Add visible text to the link, alt text to the image inside it, or an aria-label such as “Facebook profile”." },
+    },
+    "button-names": {
+      title: "Button text",
+      finding: {
+        noButtons: () => "There are no buttons on the page.",
+        pass: (p, f) => `All ${f.n(p.total, ["button has", "buttons have"])} text or a description.`,
+        unnamed: (p, f) => `${f.n(p.count, ["button has", "buttons have"])} no text or description, often an icon-only button such as a menu or close button. Screen readers announce them as just “button”.`,
+      },
+      fix: { name: () => "Add text or an aria-label to icon-only buttons, for example aria-label=\"Open menu\"." },
+    },
+    "iframe-title": {
+      title: "Embedded content titles",
+      finding: {
+        noFrames: () => "There is no embedded content (iframes) on the page.",
+        pass: () => "All embedded content (maps, videos) has a title.",
+        missing: (p, f) => `${f.n(p.count, ["embedded element (map, video) has", "embedded elements (maps, videos) have"])} no title, so screen reader users do not know what it is.`,
+      },
+      fix: { missing: () => 'Add a title to each iframe, for example title="Map to our salon" or title="Video: how we work".' },
+    },
+    "browser-scan": {
+      title: "Browser accessibility scan",
+      finding: {
+        pass: () => "A scan in a real browser (axe-core) found no accessibility problems, including colour contrast.",
+        unavailable: (p) =>
+          p.reason === "missing"
+            ? "The browser scan did not run because Playwright is not installed. Run: npm i -D playwright axe-core && npx playwright install chromium"
+            : `The browser scan did not run: ${p.message}`,
+        issues: (p, f) =>
+          `A scan in a real browser (axe-core) found ${f.n(p.count, ["type of problem", "types of problems"])}${p.severe ? `, ${p.severe} of them serious` : ""}${p.contrast ? `, including ${f.n(p.contrast, ["element", "elements"])} with too little colour contrast` : ""}: ${p.rules.join("; ")}.`,
+      },
+      fix: { issues: () => "Fix the listed problems, starting with the serious ones. Run the audit with --browser --json to see every rule and the number of affected elements." },
     },
   },
 }

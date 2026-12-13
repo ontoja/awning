@@ -1,6 +1,6 @@
 export type Lang = "en" | "pl"
 
-export type AuditCategoryId = "security" | "mobile" | "speed" | "seo" | "contact" | "privacy"
+export type AuditCategoryId = "security" | "mobile" | "speed" | "seo" | "contact" | "privacy" | "accessibility"
 
 export type AuditStatus = "pass" | "warn" | "fail" | "info"
 
