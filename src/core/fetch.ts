@@ -2,7 +2,7 @@ import { checkUrl } from "./url.ts"
 import { VERSION } from "../version.ts"
 
 export const USER_AGENT = `Awning/${VERSION} (+https://github.com/ontoja/awning)`
-export const MAX_REQUESTS = 6
+export const MAX_REQUESTS = 8
 export const MAIN_TIMEOUT_MS = 10_000
 export const HELPER_TIMEOUT_MS = 5_000
 export const TOTAL_TIMEOUT_MS = 20_000

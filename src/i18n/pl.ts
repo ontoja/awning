@@ -368,6 +368,7 @@ export const pl: Catalog = {
     "local-business": {
       title: "Dane firmy dla Google",
       finding: {
+        notLocal: (p) => `Strona ma w kodzie uporządkowane dane typu ${p.type}. To nie lokalna firma, więc adres i godziny otwarcia jej nie dotyczą.`,
         local: (p) => `Strona ma w kodzie uporządkowane dane firmy (${p.type}), z których Google może brać adres, godziny i telefon.`,
         orgWithAddress: (p) => `Strona ma w kodzie uporządkowane dane firmy (${p.type}) razem z adresem.`,
         orgOnly: (p) => `Strona ma w kodzie ogólne dane firmy (${p.type}), ale bez danych lokalnej firmy, takich jak adres i godziny otwarcia.`,
@@ -415,6 +416,7 @@ export const pl: Catalog = {
     phone: {
       title: "Numer telefonu",
       finding: {
+        notLocal: (p) => `Nie dotyczy: strona opisuje ${p.type}, a nie lokalną firmę.`,
         pass: (p) => `Na stronie jest numer telefonu: ${p.phone}.`,
         missing: (p) =>
           p.thin ? `Nie znalazłem numeru telefonu.${THIN}` : "Na tej stronie nie znalazłem numeru telefonu. Klient, który chce szybko zadzwonić, może zrezygnować.",
@@ -425,6 +427,7 @@ export const pl: Catalog = {
     "email-or-form": {
       title: "E-mail lub formularz kontaktowy",
       finding: {
+        contactLink: () => "Strona ma link do strony kontaktowej. Dla strony, która nie jest lokalną firmą, to wystarczy.",
         both: (p) => `Na stronie jest adres e-mail (${p.email}) i formularz kontaktowy.`,
         email: (p) => `Na stronie jest adres e-mail: ${p.email}.`,
         form: () => "Na stronie jest formularz kontaktowy.",
@@ -436,6 +439,7 @@ export const pl: Catalog = {
     address: {
       title: "Adres firmy",
       finding: {
+        notLocal: (p) => `Nie dotyczy: strona opisuje ${p.type}, a nie lokalną firmę.`,
         pass: (p) => `Na stronie jest adres: ${p.address}.`,
         inData: () => "Adres firmy jest w uporządkowanych danych w kodzie strony (schema.org).",
         missing: (p) => `Nie znalazłem na tej stronie adresu firmy.${thin(p)}`,
@@ -445,6 +449,7 @@ export const pl: Catalog = {
     hours: {
       title: "Godziny otwarcia",
       finding: {
+        notLocal: (p) => `Nie dotyczy: strona opisuje ${p.type}, a nie lokalną firmę.`,
         pass: () => "Na stronie jest informacja o godzinach otwarcia lub pracy.",
         missing: (p) => `Nie znalazłem na stronie godzin otwarcia.${thin(p)}`,
       },
@@ -453,6 +458,7 @@ export const pl: Catalog = {
     map: {
       title: "Mapa dojazdu",
       finding: {
+        notLocal: (p) => `Nie dotyczy: strona opisuje ${p.type}, a nie lokalną firmę.`,
         pass: () => "Na stronie jest mapa albo odnośnik do mapy dojazdu.",
         missing: (p) => `Nie znalazłem mapy ani odnośnika do Map Google.${thin(p)}`,
       },

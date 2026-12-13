@@ -349,6 +349,7 @@ export const en: Catalog = {
     "local-business": {
       title: "Business details for Google",
       finding: {
+        notLocal: (p) => `The page has structured data for ${p.type}. It is not a local business, so address and opening hours do not apply.`,
         local: (p) => `The page has structured business data (${p.type}) that Google can use for the address, hours and phone number.`,
         orgWithAddress: (p) => `The page has structured business data (${p.type}) including the address.`,
         orgOnly: (p) => `The page has general business data (${p.type}), but no local business details such as address and opening hours.`,
@@ -395,6 +396,7 @@ export const en: Catalog = {
     phone: {
       title: "Phone number",
       finding: {
+        notLocal: (p) => `Not applicable: the page describes ${p.type}, not a local business.`,
         pass: (p) => `The page shows a phone number: ${p.phone}.`,
         missing: (p) => (p.thin ? `I found no phone number.${THIN}` : "I found no phone number on this page. Customers who want to call quickly may give up."),
         contactPage: () => "I found no phone number on this page. There is a link to a contact page, but many people want to call straight away.",
@@ -404,6 +406,7 @@ export const en: Catalog = {
     "email-or-form": {
       title: "Email or contact form",
       finding: {
+        contactLink: () => "The page links to a contact page, which is enough for a site that is not a local business.",
         both: (p) => `The page has an email address (${p.email}) and a contact form.`,
         email: (p) => `The page has an email address: ${p.email}.`,
         form: () => "The page has a contact form.",
@@ -415,6 +418,7 @@ export const en: Catalog = {
     address: {
       title: "Business address",
       finding: {
+        notLocal: (p) => `Not applicable: the page describes ${p.type}, not a local business.`,
         pass: (p) => `The page shows an address: ${p.address}.`,
         inData: () => "The business address is in the page’s structured data (schema.org).",
         missing: (p) => `I found no business address on this page.${thin(p)}`,
@@ -424,6 +428,7 @@ export const en: Catalog = {
     hours: {
       title: "Opening hours",
       finding: {
+        notLocal: (p) => `Not applicable: the page describes ${p.type}, not a local business.`,
         pass: () => "The page shows opening or business hours.",
         missing: (p) => `I found no opening hours on the page.${thin(p)}`,
       },
@@ -432,6 +437,7 @@ export const en: Catalog = {
     map: {
       title: "Map and directions",
       finding: {
+        notLocal: (p) => `Not applicable: the page describes ${p.type}, not a local business.`,
         pass: () => "The page has a map or a link to directions.",
         missing: (p) => `I found no map or link to Google Maps.${thin(p)}`,
       },

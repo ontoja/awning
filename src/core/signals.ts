@@ -12,6 +12,7 @@ export type Signals = {
   emails: string[]
   dataForms: Tag[]
   contactLink: boolean
+  nonLocalType: string | null
   thin: boolean
   address: string | null
   addressFromLd: boolean
@@ -308,6 +309,10 @@ const LOCAL_TYPES =
 
 export const isLocalType = (type: string) => LOCAL_TYPES.test(type.toLowerCase())
 
+const NON_LOCAL_TYPES = /^(?:softwareapplication|webapplication|mobileapplication|videogame|softwaresourcecode)$/
+
+export const nonLocalTypeOf = (types: string[]) => (types.some(isLocalType) ? null : (types.find((type) => NON_LOCAL_TYPES.test(type.toLowerCase())) ?? null))
+
 const firstMatch = (blob: string, table: [string, string[]][]) => {
   for (const [name, signs] of table) if (signs.some((sign) => blob.includes(sign))) return name
   return null
@@ -428,6 +433,7 @@ const SOCIAL: [string, RegExp, RegExp][] = [
   ["YouTube", /(?:^|\.)(?:youtube\.com|youtu\.be)$/, /^\/(?:embed|watch)/],
   ["X (Twitter)", /(?:^|\.)(?:twitter\.com|x\.com)$/, /^\/(?:intent|share)/],
   ["Pinterest", /(?:^|\.)pinterest\.(?:com|pl)$/, /^\/pin\/create/],
+  ["GitHub", /(?:^|\.)github\.com$/, /^\/(?:login|signup|features|pricing|about|sponsors\/explore)(?:\/|$)/],
 ]
 
 const MAP_SIGNS = ["google.com/maps", "maps.google.", "maps.app.goo.gl", "goo.gl/maps", "g.page/", "maps.googleapis.com/maps", "openstreetmap.org", "mapy.cz", "mapy.com", "api.mapbox.com", "bing.com/maps", "share.here.com", "google.pl/maps"]
@@ -579,6 +585,7 @@ export function collectSignals(doc: Doc, finalUrl: URL, headers: Headers, now: n
     emails,
     dataForms,
     contactLink,
+    nonLocalType: nonLocalTypeOf(ld.types),
     thin: text.length < 300,
     address: address || null,
     addressFromLd: !address && ld.address,

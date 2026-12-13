@@ -119,7 +119,7 @@ async function audit(input: string, fetcher: Fetcher, now: () => number, lang: L
   const doc = parseHtml(page.body)
   const origin = `${finalUrl.protocol}//${finalUrl.host}`
 
-  const probeUrl = new URL(`http://${inputUrl.host}/`)
+  const probeUrl = new URL(`${finalUrl.pathname}${finalUrl.search}`, `http://${finalUrl.host}`)
   const robotsUrl = new URL("/robots.txt", origin)
   const [probeResult, robotsResult] = await Promise.all([
     finalUrl.protocol === "https:" && !local ? safeFetch(ctx, probeUrl, { ...helper(0, 0), follow: false }) : Promise.resolve(null),
@@ -148,8 +148,21 @@ async function audit(input: string, fetcher: Fetcher, now: () => number, lang: L
   const needFavicon = !hasIconLink(doc)
   const scan = !browser ? null : typeof browser === "function" ? browser : (await import("../browser/axe.ts")).runAxe
   const psiRun = psiKey && !local ? import("../psi/client.ts").then((m) => m.runPsi(finalUrl.href, psiKey, rawFetch)) : Promise.resolve(null)
+  const sitemapDirs: string[] = []
+  for (let dir = finalUrl.pathname.replace(/[^/]*$/, ""); dir !== "/" && sitemapDirs.length < 3; dir = dir.replace(/[^/]+\/$/, "")) sitemapDirs.push(dir)
+  const isSitemap = (res: Awaited<ReturnType<typeof safeFetch>>) =>
+    res.ok && res.status === 200 && (/<urlset|<sitemapindex/i.test(res.body.slice(0, 5000)) || res.url.pathname.endsWith(".gz"))
+  const fetchSitemap = async () => {
+    const first = await safeFetch(ctx, sitemapUrl, helper(20_000, 2, "application/xml,text/xml,*/*;q=0.5"))
+    if (sitemapFromRobots || isSitemap(first)) return first
+    for (const dir of sitemapDirs) {
+      const next = await safeFetch(ctx, new URL(`${dir}sitemap.xml`, origin), helper(20_000, 2, "application/xml,text/xml,*/*;q=0.5"))
+      if (isSitemap(next)) return next
+    }
+    return first
+  }
   const [sitemapResult, assetResult, faviconResult, axe, psi] = await Promise.all([
-    safeFetch(ctx, sitemapUrl, helper(20_000, 2, "application/xml,text/xml,*/*;q=0.5")),
+    fetchSitemap(),
     assetUrl ? safeFetch(ctx, assetUrl, helper(0, 1)) : Promise.resolve(null),
     needFavicon ? safeFetch(ctx, new URL("/favicon.ico", origin), helper(0, 2, "image/*,*/*;q=0.5")) : Promise.resolve(null),
     scan ? scan(finalUrl.href) : Promise.resolve(null),

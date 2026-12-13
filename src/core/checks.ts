@@ -425,6 +425,7 @@ function seoChecks(input: CheckInput, s: Signals): RawCheck[] {
   const localType = s.ldTypes.find(isLocalType)
   const orgType = s.ldTypes.find((type) => /organization|corporation/i.test(type))
   if (localType) out.push(result(ldDef, "pass", "local", { type: localType }))
+  else if (s.nonLocalType) out.push(result(ldDef, "pass", "notLocal", { type: s.nonLocalType }))
   else if (orgType && s.ldAddress) out.push(result(ldDef, "pass", "orgWithAddress", { type: orgType }))
   else if (orgType) out.push(result(ldDef, "warn", "orgOnly", { type: orgType }, "schema"))
   else out.push(result(ldDef, "warn", "missing", {}, "schema"))
@@ -461,7 +462,9 @@ function contactChecks(input: CheckInput, s: Signals): RawCheck[] {
 
   const phoneDef: Def = { id: "phone", category: "contact", weight: 3 }
   const shownPhone = s.phones[0] ?? (s.telLinks[0] ? displayPhone(s.telLinks[0]) : null)
+  const notLocal = s.nonLocalType ? { type: s.nonLocalType } : null
   if (shownPhone) out.push(result(phoneDef, "pass", "pass", { phone: shownPhone }))
+  else if (notLocal) out.push(result(phoneDef, "info", "notLocal", notLocal))
   else if (thin) out.push(result(phoneDef, "warn", "missing", { thin }, "show"))
   else if (s.contactLink) out.push(result(phoneDef, "warn", "contactPage", {}, "show"))
   else out.push(result(phoneDef, "fail", "missing", { thin }, "show"))
@@ -472,6 +475,7 @@ function contactChecks(input: CheckInput, s: Signals): RawCheck[] {
   if (email && hasForm) out.push(result(mailDef, "pass", "both", { email }))
   else if (email) out.push(result(mailDef, "pass", "email", { email }))
   else if (hasForm) out.push(result(mailDef, "pass", "form"))
+  else if (notLocal && s.contactLink) out.push(result(mailDef, "pass", "contactLink"))
   else if (thin) out.push(result(mailDef, "warn", "missing", { thin }, "add"))
   else if (s.contactLink) out.push(result(mailDef, "warn", "contactPage", {}, "add"))
   else out.push(result(mailDef, "fail", "missing", { thin }, "add"))
@@ -479,14 +483,17 @@ function contactChecks(input: CheckInput, s: Signals): RawCheck[] {
   const addrDef: Def = { id: "address", category: "contact", weight: 2 }
   if (s.address) out.push(result(addrDef, "pass", "pass", { address: s.address }))
   else if (s.addressFromLd) out.push(result(addrDef, "pass", "inData"))
+  else if (notLocal) out.push(result(addrDef, "info", "notLocal", notLocal))
   else out.push(result(addrDef, "warn", "missing", { thin }))
 
   const hoursDef: Def = { id: "hours", category: "contact", weight: 1 }
   if (s.hours) out.push(result(hoursDef, "pass", "pass"))
+  else if (notLocal) out.push(result(hoursDef, "info", "notLocal", notLocal))
   else out.push(result(hoursDef, "warn", "missing", { thin }))
 
   const mapDef: Def = { id: "map", category: "contact", weight: 1 }
   if (s.map) out.push(result(mapDef, "pass", "pass"))
+  else if (notLocal) out.push(result(mapDef, "info", "notLocal", notLocal))
   else out.push(result(mapDef, "warn", "missing", { thin }))
 
   const socialDef: Def = { id: "social", category: "contact", weight: 1 }

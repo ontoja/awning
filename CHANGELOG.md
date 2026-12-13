@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Sites under a subpath, such as GitHub Pages project sites, get the http to https check on their own path and a sitemap found in their own folder.
+- Pages about software (schema.org `SoftwareApplication`) skip the phone, address, opening hours and map checks, which only apply to local businesses.
+- GitHub profiles count as social links.
+
 ## 0.1.0
 
 The first complete workflow, from the client's brief to the handover report.
