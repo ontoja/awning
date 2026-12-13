@@ -1,0 +1,48 @@
+{
+  "name": "awning",
+  "version": "0.0.0",
+  "description": "Audit, fix and hand over small business websites. CLI, MCP server and Claude Code plugin for freelance web developers.",
+  "type": "module",
+  "license": "MIT",
+  "author": "Adam Natkaniec",
+  "keywords": [
+    "audit",
+    "seo",
+    "local-seo",
+    "gdpr",
+    "accessibility",
+    "claude-code",
+    "mcp",
+    "freelance",
+    "small-business"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "bin": {
+    "awning": "dist/cli/index.js"
+  },
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "node --test test/*.test.ts",
+    "audit:dev": "node src/cli/index.ts audit"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "typescript": "^7.0.2"
+  }
+}
