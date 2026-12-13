@@ -4,7 +4,6 @@ Audit, fix and hand over small business websites.
 
 Awning is a toolkit for freelancers who build websites for local businesses. It checks a site the way a customer and Google see it: security, mobile, speed, search visibility, contact details, privacy and accessibility. Every finding comes with a plain-language fix you can pass on to the client, and a code fix for the framework the site is built with.
 
-> Work in progress. The audit, fix plans, local SEO, brief, CLI, MCP server and Claude Code plugin work today. The handoff report is coming in v0.1. See [docs/SPEC.md](docs/SPEC.md).
 
 ## Use it in Claude Code
 
@@ -12,12 +11,13 @@ Awning is a toolkit for freelancers who build websites for local businesses. It 
 /plugin install awning --marketplace ontoja/awning
 ```
 
-Then ask Claude to "audit my client's site", "fix what the audit found" "set up local SEO" or "plan a site from these call notes". The plugin adds four skills and an MCP server:
+Then ask Claude to "audit my client's site", "fix what the audit found", "set up local SEO" or "plan a site from these call notes" or "make the handover report". The plugin adds five skills and an MCP server:
 
 - **awning-audit** audits a site and explains the results.
 - **awning-fix** detects the framework (Next.js, Astro, static HTML or WordPress), shows a fix plan grouped into code, content and hosting changes, and edits code only after you approve it. Then it re-audits your local dev server to confirm.
 - **awning-local-seo** builds the business profile, adds schema.org LocalBusiness data the right way for the framework, fixes name, address and phone mismatches, sets up the sitemap and prepares a Google Business Profile checklist for the client.
 - **awning-brief** sends the client a questionnaire or interviews you, then builds a site plan with pages, SEO titles and copy drafts.
+- **awning-handoff** writes a branded before-and-after report for the client, as HTML and PDF.
 
 The MCP server works in any MCP client too:
 
@@ -25,7 +25,7 @@ The MCP server works in any MCP client too:
 { "mcpServers": { "awning": { "command": "npx", "args": ["-y", "@awninghq/cli", "mcp"] } } }
 ```
 
-Tools: `audit_site`, `get_fix_plan`, `detect_framework`, `extract_business_profile`, `generate_local_business_schema`, `check_nap`, `get_sitemap_files`, `get_gbp_checklist`, `create_brief_form`, `import_brief`, `build_site_plan`, `save_site_plan`.
+Tools: `audit_site`, `get_fix_plan`, `detect_framework`, `extract_business_profile`, `generate_local_business_schema`, `check_nap`, `get_sitemap_files`, `get_gbp_checklist`, `create_brief_form`, `import_brief`, `build_site_plan`, `save_site_plan`, `render_report`.
 
 ## Audit a site
 
@@ -114,6 +114,20 @@ npx @awninghq/cli brief plan
 ```
 
 `brief plan` writes `.awning/site-plan.md` and `.json`: pages chosen for the industry and goals, sections with their purpose, SEO titles and descriptions, materials to collect and open questions for the client. In Claude Code the **awning-brief** skill also writes copy drafts for every section, and it can build the brief from an interview, pasted call notes or the client's current site.
+
+## Handover report
+
+```bash
+npx @awninghq/cli audit https://client-site.com --save
+```
+
+Save an audit before you start. When the work is done:
+
+```bash
+npx @awninghq/cli report https://client-site.com --pdf
+```
+
+This audits the site again and writes `awning-report.html` (and a PDF when Playwright is installed): the score before and after, the score in every area, what was done, what is worth doing next, a launch checklist and care instructions, with your name, logo and colour from the `freelancer` section of `awning.config.json`. The lists come from `.awning/changes.md`, `.awning/instructions.md` and `.awning/next-steps.md`, one item per line. In Claude Code the **awning-handoff** skill writes them for you in plain language, in English or Polish.
 
 ## Use it as a library
 

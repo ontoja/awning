@@ -22,6 +22,8 @@ import { importBrief, validateBrief } from "../brief/import.ts"
 import { buildSitePlan, sitePlanToMarkdown } from "../brief/plan.ts"
 import { loadBrief, saveBrief, saveSitePlan } from "../brief/store.ts"
 import { briefSchema, sitePlanSchema } from "../brief/types.ts"
+import { saveAudit } from "../report/history.ts"
+import { buildReport } from "../report/build.ts"
 
 async function profileFor(business: BusinessProfile | undefined, projectDir: string | undefined): Promise<{ ok: true; profile: BusinessProfile | null } | { ok: false; message: string }> {
   if (business) return { ok: true, profile: business }
@@ -65,13 +67,19 @@ export function createServer(): McpServer {
       title: "Audit a website",
       description:
         "Audit a small business website the way a customer and Google see it: security, mobile, speed, SEO, contact details, privacy (GDPR) and accessibility. Returns the score and every failed or warned check with a plain-language fix.",
-      inputSchema: { ...auditInput, format: z.enum(["markdown", "json"]).optional().describe("markdown (default, compact) or json (full result)"), verbose: z.boolean().optional().describe("Also list passed and info checks") },
+      inputSchema: {
+        ...auditInput,
+        format: z.enum(["markdown", "json"]).optional().describe("markdown (default, compact) or json (full result)"),
+        verbose: z.boolean().optional().describe("Also list passed and info checks"),
+        saveTo: z.string().optional().describe("Absolute path of the client project. Saves the result in .awning/audits for the before and after report."),
+      },
       annotations: { readOnlyHint: true, openWorldHint: true },
     },
-    async ({ url, lang, allowLocal, browser, format, verbose }) => {
+    async ({ url, lang, allowLocal, browser, format, verbose, saveTo }) => {
       const out = await runAudit(url, { lang: lang ?? "en", allowLocal: allowLocal ?? false, browser: browser ?? false })
       if (!out.ok) return failure(`Audit failed (${out.reason}): ${out.message}`)
-      return text(format === "json" ? JSON.stringify(out.result, null, 2) : auditToMarkdown(out.result, verbose ?? false))
+      const saved = saveTo ? `\n\nSaved to ${await saveAudit(resolve(saveTo), out.result)}` : ""
+      return text((format === "json" ? JSON.stringify(out.result, null, 2) : auditToMarkdown(out.result, verbose ?? false)) + saved)
     },
   )
 
@@ -273,6 +281,32 @@ export function createServer(): McpServer {
       const paths = await saveSitePlan(resolve(projectDir), plan)
       const empty = plan.pages.flatMap((p) => p.sections.filter((s) => !s.copy?.trim()).map((s) => `${p.slug}#${s.id}`))
       return text(`Saved ${paths.markdown} and ${paths.json}.${empty.length ? ` Sections without copy: ${empty.join(", ")}.` : ""}\n\n${sitePlanToMarkdown(plan).slice(0, 1500)}`)
+    },
+  )
+
+  server.registerTool(
+    "render_report",
+    {
+      title: "Render the client handover report",
+      description:
+        "Write a single-file HTML handover report for the client (and a PDF when Playwright is installed): score before and after from the audits in .awning/audits, what was done, what is worth doing next, a launch checklist, care instructions and the freelancer's branding from awning.config.json. Write changes, instructions and nextSteps in plain language for a business owner, in the report's language.",
+      inputSchema: {
+        projectDir: z.string().describe("Absolute path to the client project"),
+        lang: auditInput.lang,
+        changes: z.array(z.string()).optional().describe("What was done, one item each, for the client"),
+        instructions: z.array(z.string()).optional().describe("How the client looks after the site: editing content, renewals, who to call"),
+        nextSteps: z.array(z.string()).optional(),
+        before: z.string().optional().describe("Audit JSON path for before (default: oldest saved)"),
+        after: z.string().optional().describe("Audit JSON path for after (default: newest saved)"),
+        pdf: z.boolean().optional(),
+      },
+    },
+    async ({ projectDir, lang, changes, instructions, nextSteps, before, after, pdf }) => {
+      const outcome = await buildReport({ dir: projectDir, lang, changes, instructions, nextSteps, before, after, pdf: pdf ?? false })
+      if (!outcome.ok) return failure(outcome.message)
+      const score = outcome.before ? `${outcome.before.score} → ${outcome.after.score}` : `${outcome.after.score}`
+      const pdfLine = outcome.pdf ? (outcome.pdf.ok ? `\nPDF: ${outcome.pdf.path}` : `\nPDF not created: ${outcome.pdf.message}`) : ""
+      return text(`Report: ${outcome.path} (score ${score}).${pdfLine}${outcome.before ? "" : "\nNo earlier audit was saved, so the report shows the current score only."}`)
     },
   )
 

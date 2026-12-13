@@ -1,7 +1,5 @@
 #!/usr/bin/env node
 import { parseArgs } from "node:util"
-import { mkdir, writeFile } from "node:fs/promises"
-import { join } from "node:path"
 import { runAudit } from "../core/run.ts"
 import { isLang, LANGS } from "../i18n/index.ts"
 import { VERSION } from "../version.ts"
@@ -11,6 +9,8 @@ import { buildFixPlan, planToMarkdown } from "../frameworks/plan.ts"
 import { resolve } from "node:path"
 import { initCommand, seoCommand } from "./seo.ts"
 import { briefCommand } from "./brief.ts"
+import { reportCommand } from "./report.ts"
+import { saveAudit } from "../report/history.ts"
 
 const HELP = `awning ${VERSION}
 
@@ -25,6 +25,7 @@ Usage
   awning brief form                  Questionnaire for the client, one offline HTML file (--name, --type, --out)
   awning brief import <file|->       Read the client's answers (.json file or pasted text) into .awning/brief.json
   awning brief plan                  Site plan from the brief: pages, sections, SEO titles, materials to collect
+  awning report [url]                Handover report for the client (HTML, --pdf), before and after from saved audits
   awning mcp                         Start the MCP server on stdio
 
 Options
@@ -41,7 +42,10 @@ Options
   --force              Overwrite an existing awning.config.json
   --name <name>        Business name for brief form
   --type <type>        Business type for brief form, for example "hair salon" or "fryzjer"
-  --out <file>         Output file for brief form
+  --out <file>         Output file for brief form and report
+  --before <file>      Audit JSON to use as "before" in the report (default: oldest in .awning/audits)
+  --after <file>       Audit JSON to use as "after" in the report (default: newest, or a fresh audit of [url])
+  --pdf                Also export the report as PDF (needs playwright)
   --no-color           Disable colours
   -v, --version        Print the version
   -h, --help           Print this help
@@ -81,6 +85,9 @@ async function main(argv: string[]) {
         name: { type: "string" },
         type: { type: "string" },
         out: { type: "string" },
+        before: { type: "string" },
+        after: { type: "string" },
+        pdf: { type: "boolean" },
         version: { type: "boolean", short: "v" },
         help: { type: "boolean", short: "h" },
       },
@@ -108,6 +115,8 @@ async function main(argv: string[]) {
   }
   if (command === "init") return initCommand(target, seoArgs)
   if (command === "seo") return seoCommand(target, positionals[2], seoArgs)
+  if (command === "report")
+    return reportCommand(target, { project: seoArgs.project, lang, langSet: values.lang !== undefined || process.env.AWNING_LANG !== undefined, allowLocal: seoArgs.allowLocal, browser: values.browser ?? false, before: values.before, after: values.after, out: values.out, pdf: values.pdf ?? false })
   if (command === "brief") return briefCommand(target, positionals[2], { project: seoArgs.project, lang, json: seoArgs.json, name: values.name, type: values.type, out: values.out })
   if (command !== "audit" && command !== "fix-plan") fail(`unknown command "${command}". Run "awning --help" for usage.`)
   if (!target) fail(`missing URL. Example: awning ${command} example.com`)
@@ -141,13 +150,7 @@ async function main(argv: string[]) {
   }
 
   let savedTo: string | null = null
-  if (values.save || values["save-dir"]) {
-    const dir = values["save-dir"] ?? join(".awning", "audits")
-    await mkdir(dir, { recursive: true })
-    const stamp = out.result.fetchedAt.replace(/[:.]/g, "-")
-    savedTo = join(dir, `${stamp}_${out.result.host.replace(/[^a-z0-9.-]/gi, "_")}.json`)
-    await writeFile(savedTo, `${JSON.stringify(out.result, null, 2)}\n`)
-  }
+  if (values.save || values["save-dir"]) savedTo = await saveAudit(resolve(values.project ?? "."), out.result, values["save-dir"] ? resolve(values["save-dir"]) : undefined)
 
   if (values.json) process.stdout.write(`${JSON.stringify(out.result, null, 2)}\n`)
   else process.stdout.write(renderAudit(out.result, { color, verbose: values.verbose ?? false, savedTo }))

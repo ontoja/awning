@@ -2,9 +2,11 @@ import { readFile } from "node:fs/promises"
 import { createRequire } from "node:module"
 import type { AxeSummary, AxeViolation } from "../core/checks.ts"
 
-type Browser = { newPage: () => Promise<Page>; close: () => Promise<void> }
-type Page = {
+export type Browser = { newPage: () => Promise<Page>; close: () => Promise<void> }
+export type Page = {
   goto: (url: string, opts: object) => Promise<unknown>
+  setContent: (html: string, opts?: object) => Promise<void>
+  pdf: (opts: object) => Promise<Buffer>
   addScriptTag: (opts: { content: string }) => Promise<unknown>
   evaluate: <T>(fn: () => Promise<T>) => Promise<T>
 }
@@ -12,7 +14,7 @@ type Launcher = { chromium: { launch: (opts?: object) => Promise<Browser> } }
 
 const dynamicImport = (name: string) => import(name) as Promise<Launcher>
 
-async function loadLauncher(): Promise<Launcher | null> {
+export async function loadLauncher(): Promise<Launcher | null> {
   for (const name of ["playwright", "playwright-core"]) {
     try {
       return await dynamicImport(name)
