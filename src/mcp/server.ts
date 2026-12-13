@@ -7,6 +7,23 @@ import type { AuditResult } from "../core/types.ts"
 import { detectFramework } from "../frameworks/detect.ts"
 import { buildFixPlan, planToMarkdown } from "../frameworks/plan.ts"
 import { VERSION } from "../version.ts"
+import { fetchPage } from "../core/run.ts"
+import { businessSchema, loadConfig } from "../seo/profile.ts"
+import type { BusinessProfile } from "../seo/profile.ts"
+import { profileFromFacts, readPageFacts } from "../seo/page.ts"
+import { generateLocalBusinessSchema, missingForSchema } from "../seo/schema.ts"
+import { schemaSnippet, sitemapSnippets } from "../seo/snippets.ts"
+import { checkNap, napToMarkdown } from "../seo/nap.ts"
+import { gbpChecklist } from "../seo/gbp.ts"
+
+async function profileFor(business: BusinessProfile | undefined, projectDir: string | undefined): Promise<{ ok: true; profile: BusinessProfile | null } | { ok: false; message: string }> {
+  if (business) return { ok: true, profile: business }
+  if (!projectDir) return { ok: true, profile: null }
+  const loaded = await loadConfig(resolve(projectDir))
+  if (!loaded) return { ok: true, profile: null }
+  if (!loaded.ok) return { ok: false, message: `${loaded.path} is invalid: ${loaded.errors.join("; ")}` }
+  return { ok: true, profile: loaded.config.business ?? null }
+}
 
 const text = (value: string) => ({ content: [{ type: "text" as const, text: value }] })
 const failure = (value: string) => ({ content: [{ type: "text" as const, text: value }], isError: true })
@@ -80,6 +97,100 @@ export function createServer(): McpServer {
       const plan = buildFixPlan(out.result, detection)
       const files = detection?.files.length ? `\n\nKey files: ${detection.files.join(", ")}` : ""
       return text(planToMarkdown(plan) + files)
+    },
+  )
+
+  const sourceInput = {
+    business: businessSchema.optional().describe("Business profile. Omit it to read the business section of awning.config.json in projectDir."),
+    projectDir: z.string().optional().describe("Absolute path to the site's source code, used to read awning.config.json and detect the framework"),
+  }
+
+  server.registerTool(
+    "extract_business_profile",
+    {
+      title: "Extract a business profile from a site",
+      description:
+        "Read a live site and return the business details it shows (name, schema.org type, phone, email, structured address, opening hours) as a profile for the business section of awning.config.json. Ask the user to confirm and complete it before saving.",
+      inputSchema: { url: auditInput.url, allowLocal: auditInput.allowLocal },
+      annotations: { readOnlyHint: true, openWorldHint: true },
+    },
+    async ({ url, allowLocal }) => {
+      const page = await fetchPage(url, { allowLocal: allowLocal ?? false })
+      if (!page.ok) return failure(`Could not read the site (${page.reason}): ${page.message}`)
+      const facts = readPageFacts(page.html, page.url)
+      return text(JSON.stringify({ profile: profileFromFacts(facts), alsoOnPage: { phones: facts.phones, emails: facts.emails, address: facts.address } }, null, 2))
+    },
+  )
+
+  server.registerTool(
+    "generate_local_business_schema",
+    {
+      title: "Generate LocalBusiness JSON-LD",
+      description:
+        "Generate schema.org LocalBusiness JSON-LD with the most specific subtype (HairSalon, AutoRepair, Dentist and so on) and a ready-to-paste snippet for the site's framework, with the file to put it in.",
+      inputSchema: sourceInput,
+      annotations: { readOnlyHint: true },
+    },
+    async ({ business, projectDir }) => {
+      const source = await profileFor(business, projectDir)
+      if (!source.ok) return failure(source.message)
+      if (!source.profile) return failure("No business profile. Pass business, or create awning.config.json in projectDir (awning init).")
+      const schema = generateLocalBusinessSchema(source.profile)
+      const detection = projectDir ? await detectFramework(resolve(projectDir)) : null
+      const snippet = schemaSnippet(schema, detection?.framework ?? "html")
+      const missing = missingForSchema(source.profile)
+      return text(
+        [`File: ${snippet.file}${detection ? ` (${detection.label})` : ""}`, "", "```", snippet.code.trimEnd(), "```", "", snippet.note, missing.length ? `\nMissing for richer results: ${missing.join(", ")}` : ""].join("\n"),
+      )
+    },
+  )
+
+  server.registerTool(
+    "check_nap",
+    {
+      title: "Check NAP consistency",
+      description:
+        "Check that the business name, address and phone (NAP), email and opening hours match between the business profile, the visible page and the page's schema.org data. Without a profile it compares the page with its own schema.org data.",
+      inputSchema: { url: auditInput.url, lang: auditInput.lang, allowLocal: auditInput.allowLocal, ...sourceInput, format: z.enum(["markdown", "json"]).optional() },
+      annotations: { readOnlyHint: true, openWorldHint: true },
+    },
+    async ({ url, lang, allowLocal, business, projectDir, format }) => {
+      const source = await profileFor(business, projectDir)
+      if (!source.ok) return failure(source.message)
+      const page = await fetchPage(url, { lang: lang ?? "en", allowLocal: allowLocal ?? false })
+      if (!page.ok) return failure(`Could not read the site (${page.reason}): ${page.message}`)
+      const report = checkNap(readPageFacts(page.html, page.url), source.profile)
+      return text(format === "json" ? JSON.stringify(report, null, 2) : napToMarkdown(report, lang ?? "en"))
+    },
+  )
+
+  server.registerTool(
+    "get_sitemap_files",
+    {
+      title: "Get sitemap and robots.txt files",
+      description: "Return sitemap and robots.txt files the native way for the framework: app/sitemap.ts in Next.js, @astrojs/sitemap in Astro, static files for HTML, built-in sitemap for WordPress.",
+      inputSchema: { siteUrl: z.string().describe("Public site address, for example https://example.com"), paths: z.array(z.string()).optional().describe("Page paths such as /about"), projectDir: sourceInput.projectDir },
+      annotations: { readOnlyHint: true },
+    },
+    async ({ siteUrl, paths, projectDir }) => {
+      const detection = projectDir ? await detectFramework(resolve(projectDir)) : null
+      const files = sitemapSnippets(siteUrl.startsWith("http") ? siteUrl : `https://${siteUrl}`, paths ?? [], detection?.framework ?? "html")
+      return text(files.map((f) => `File: ${f.file}\n\n\`\`\`\n${f.code.trimEnd()}\n\`\`\`\n\n${f.note}`).join("\n\n"))
+    },
+  )
+
+  server.registerTool(
+    "get_gbp_checklist",
+    {
+      title: "Google Business Profile checklist",
+      description: "Return a checklist for setting up or improving the client's Google Business Profile, with the exact NAP details to use. There is no Google API access: the client or freelancer does these steps by hand.",
+      inputSchema: { lang: auditInput.lang, ...sourceInput },
+      annotations: { readOnlyHint: true },
+    },
+    async ({ lang, business, projectDir }) => {
+      const source = await profileFor(business, projectDir)
+      if (!source.ok) return failure(source.message)
+      return text(gbpChecklist(lang ?? "en", source.profile))
     },
   )
 

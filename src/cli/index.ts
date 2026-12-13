@@ -9,12 +9,18 @@ import { renderAudit } from "./render.ts"
 import { detectFramework } from "../frameworks/detect.ts"
 import { buildFixPlan, planToMarkdown } from "../frameworks/plan.ts"
 import { resolve } from "node:path"
+import { initCommand, seoCommand } from "./seo.ts"
 
 const HELP = `awning ${VERSION}
 
 Usage
   awning audit <url> [options]       Audit a site
   awning fix-plan <url> [options]    Turn the audit into a fix plan for the site's framework
+  awning init [url]                  Create awning.config.json, filled in from the site when a URL is given
+  awning seo schema                  LocalBusiness JSON-LD from awning.config.json, ready for the framework
+  awning seo check <url>             Check that name, address and phone match everywhere (NAP)
+  awning seo sitemap [url]           Sitemap and robots.txt for the framework (--paths /about,/contact)
+  awning seo gbp                     Google Business Profile checklist
   awning mcp                         Start the MCP server on stdio
 
 Options
@@ -26,7 +32,9 @@ Options
   --browser            Also scan accessibility in a real browser (needs playwright and axe-core)
   --save               Save the result as JSON in .awning/audits
   --save-dir <dir>     Save the result as JSON in another folder
-  --project <dir>      Source folder of the site, for fix-plan (default: current folder)
+  --project <dir>      Source folder of the site (default: current folder)
+  --paths <list>       Comma-separated page paths for seo sitemap
+  --force              Overwrite an existing awning.config.json
   --no-color           Disable colours
   -v, --version        Print the version
   -h, --help           Print this help
@@ -36,6 +44,7 @@ Examples
   awning audit localhost:3000 --allow-local
   awning audit example.com --lang pl --save
   awning fix-plan localhost:3000 --allow-local --project .
+  awning init https://client-site.com && awning seo schema
 `
 
 function fail(message: string): never {
@@ -60,6 +69,8 @@ async function main(argv: string[]) {
         "save-dir": { type: "string" },
         "no-color": { type: "boolean" },
         project: { type: "string" },
+        paths: { type: "string" },
+        force: { type: "boolean" },
         version: { type: "boolean", short: "v" },
         help: { type: "boolean", short: "h" },
       },
@@ -75,11 +86,20 @@ async function main(argv: string[]) {
     const { startStdioServer } = await import("../mcp/server.ts")
     return startStdioServer()
   }
-  if (command !== "audit" && command !== "fix-plan") fail(`unknown command "${command}". Run "awning --help" for usage.`)
-  if (!target) fail(`missing URL. Example: awning ${command} example.com`)
-
   const lang = values.lang ?? process.env.AWNING_LANG ?? "en"
   if (!isLang(lang)) fail(`unsupported language "${lang}". Use one of: ${LANGS.join(", ")}`)
+  const seoArgs = {
+    project: values.project ?? ".",
+    lang,
+    json: values.json ?? false,
+    allowLocal: values["allow-local"] ?? false,
+    force: values.force ?? false,
+    paths: (values.paths ?? "").split(",").map((p) => p.trim()).filter(Boolean),
+  }
+  if (command === "init") return initCommand(target, seoArgs)
+  if (command === "seo") return seoCommand(target, positionals[2], seoArgs)
+  if (command !== "audit" && command !== "fix-plan") fail(`unknown command "${command}". Run "awning --help" for usage.`)
+  if (!target) fail(`missing URL. Example: awning ${command} example.com`)
   let failUnder: number | null = null
   if (values["fail-under"] !== undefined) {
     failUnder = Number(values["fail-under"])

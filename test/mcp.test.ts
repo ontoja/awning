@@ -11,7 +11,7 @@ test("MCP server lists its tools and reports bad input as a tool error", async (
   await Promise.all([server.connect(serverSide), client.connect(clientSide)])
   try {
     const { tools } = await client.listTools()
-    assert.deepEqual(tools.map((t) => t.name).sort(), ["audit_site", "detect_framework", "get_fix_plan"])
+    assert.deepEqual(tools.map((t) => t.name).sort(), ["audit_site", "check_nap", "detect_framework", "extract_business_profile", "generate_local_business_schema", "get_fix_plan", "get_gbp_checklist", "get_sitemap_files"])
     const res = await client.callTool({ name: "audit_site", arguments: { url: "localhost:3000" } })
     assert.equal(res.isError, true)
     assert.match(String((res.content as { text: string }[])[0].text), /Audit failed/)

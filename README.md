@@ -4,7 +4,7 @@ Audit, fix and hand over small business websites.
 
 Awning is a toolkit for freelancers who build websites for local businesses. It checks a site the way a customer and Google see it: security, mobile, speed, search visibility, contact details, privacy and accessibility. Every finding comes with a plain-language fix you can pass on to the client, and a code fix for the framework the site is built with.
 
-> Work in progress. The audit, fix plans, CLI, MCP server and Claude Code plugin work today. Local SEO, brief and handoff modules are coming in v0.1. See [docs/SPEC.md](docs/SPEC.md).
+> Work in progress. The audit, fix plans, local SEO, CLI, MCP server and Claude Code plugin work today. Brief and handoff modules are coming in v0.1. See [docs/SPEC.md](docs/SPEC.md).
 
 ## Use it in Claude Code
 
@@ -12,10 +12,11 @@ Awning is a toolkit for freelancers who build websites for local businesses. It 
 /plugin install awning --marketplace ontoja/awning
 ```
 
-Then ask Claude to "audit my client's site" or "fix what the audit found". The plugin adds two skills and an MCP server:
+Then ask Claude to "audit my client's site", "fix what the audit found" or "set up local SEO". The plugin adds three skills and an MCP server:
 
 - **awning-audit** audits a site and explains the results.
 - **awning-fix** detects the framework (Next.js, Astro, static HTML or WordPress), shows a fix plan grouped into code, content and hosting changes, and edits code only after you approve it. Then it re-audits your local dev server to confirm.
+- **awning-local-seo** builds the business profile, adds schema.org LocalBusiness data the right way for the framework, fixes name, address and phone mismatches, sets up the sitemap and prepares a Google Business Profile checklist for the client.
 
 The MCP server works in any MCP client too:
 
@@ -23,7 +24,7 @@ The MCP server works in any MCP client too:
 { "mcpServers": { "awning": { "command": "npx", "args": ["-y", "@awninghq/cli", "mcp"] } } }
 ```
 
-Tools: `audit_site`, `get_fix_plan`, `detect_framework`.
+Tools: `audit_site`, `get_fix_plan`, `detect_framework`, `extract_business_profile`, `generate_local_business_schema`, `check_nap`, `get_sitemap_files`, `get_gbp_checklist`.
 
 ## Audit a site
 
@@ -77,6 +78,23 @@ The browser scan needs two optional packages:
 ```bash
 npm i -D playwright axe-core && npx playwright install chromium
 ```
+
+## Local SEO
+
+```bash
+npx @awninghq/cli init https://client-site.com
+```
+
+This creates `awning.config.json` with the business details found on the site. Fill in what is missing (type, address, phone, opening hours), then:
+
+| Command | What it does |
+| --- | --- |
+| `awning seo schema` | schema.org LocalBusiness JSON-LD with the most specific type (`HairSalon`, `AutoRepair`, `Dentist`...), as a ready snippet for Next.js, Astro, HTML or a WordPress child theme |
+| `awning seo check <url>` | Checks that name, address, phone, email and hours match between the config, the visible page and its schema.org data. Exits with 1 on mismatches |
+| `awning seo sitemap [url] --paths /about,/contact` | Sitemap and robots.txt, the native way for the framework |
+| `awning seo gbp` | Google Business Profile checklist with the exact details to use |
+
+Business types are recognised from schema.org names or plain English and Polish words, so `"type": "hair salon"` and `"type": "fryzjer"` both give `HairSalon`.
 
 ## Use it as a library
 

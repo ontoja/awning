@@ -193,6 +193,32 @@ async function audit(input: string, fetcher: Fetcher, now: () => number, lang: L
   return { ok: true, result }
 }
 
+export type PageOutcome = { ok: true; url: string; html: string } | AuditFailure
+
+export async function fetchPage(input: string, opts: Omit<AuditOptions, "browser"> = {}): Promise<PageOutcome> {
+  const now = opts.now ?? Date.now
+  const lang = opts.lang ?? "en"
+  const allowLocal = opts.allowLocal ?? false
+  const custom = opts.fetch
+  const fetcher: Fetcher = custom ? (url, init) => custom(url, init) : (url, init) => fetch(url, init)
+  const fail = makeFailures(catalogFor(lang).failures, lang)
+  try {
+    const checked = parseSiteInput(input, { allowLocal })
+    if (!checked.ok) return fail.failure(checked.reason)
+    const local = allowLocal && !checkUrl(checked.url).ok
+    const ctx = createContext(fetcher, now, { allowLocal, acceptLanguage: lang === "pl" ? "pl,en;q=0.5" : "en,*;q=0.5" })
+    const { page } = await loadMain(ctx, checked.url, local)
+    if (!page.ok) return fail.fromFetchError(page)
+    if (page.status >= 400) return fail.statusFailure(page.status)
+    const html = htmlType(page)
+    if (!html.ok) return fail.notHtml(html.type)
+    return { ok: true, url: page.url.href, html: page.body }
+  } catch (err) {
+    const out = fail.failure("engine")
+    return { ...out, message: `${out.message} (${err instanceof Error ? err.message : String(err)})` }
+  }
+}
+
 export async function runAudit(input: string, opts: AuditOptions = {}): Promise<AuditOutcome> {
   const now = opts.now ?? Date.now
   const lang = opts.lang ?? "en"
