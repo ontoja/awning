@@ -2,7 +2,7 @@
   "mcpServers": {
     "awning": {
       "command": "npx",
-      "args": ["-y", "awning@latest", "mcp"]
+      "args": ["-y", "@awning/cli@latest", "mcp"]
     }
   }
 }

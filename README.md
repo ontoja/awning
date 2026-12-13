@@ -20,7 +20,7 @@ Then ask Claude to "audit my client's site" or "fix what the audit found". The p
 The MCP server works in any MCP client too:
 
 ```json
-{ "mcpServers": { "awning": { "command": "npx", "args": ["-y", "awning", "mcp"] } } }
+{ "mcpServers": { "awning": { "command": "npx", "args": ["-y", "@awning/cli", "mcp"] } } }
 ```
 
 Tools: `audit_site`, `get_fix_plan`, `detect_framework`.
@@ -28,19 +28,25 @@ Tools: `audit_site`, `get_fix_plan`, `detect_framework`.
 ## Audit a site
 
 ```bash
-npx awning audit example.com
+npx @awning/cli audit example.com
+```
+
+Or install it once and use the short `awning` command:
+
+```bash
+npm i -g @awning/cli
 ```
 
 ```bash
-npx awning audit localhost:3000 --allow-local
+npx @awning/cli audit localhost:3000 --allow-local
 ```
 
 ```bash
-npx awning audit example.com --lang pl --save
+npx @awning/cli audit example.com --lang pl --save
 ```
 
 ```bash
-npx awning fix-plan localhost:3000 --allow-local --project .
+npx @awning/cli fix-plan localhost:3000 --allow-local --project .
 ```
 
 | Option | What it does |
@@ -75,7 +81,7 @@ npm i -D playwright axe-core && npx playwright install chromium
 ## Use it as a library
 
 ```js
-import { runAudit, localize } from "awning"
+import { runAudit, localize } from "@awning/cli"
 
 const out = await runAudit("example.com", { lang: "en" })
 if (out.ok) console.log(out.result.score, out.result.checks)

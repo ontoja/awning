@@ -8,7 +8,7 @@ description: Audit a small business website for security, mobile, speed, SEO, co
 1. Get the address. If the user points at a local dev server (localhost, 127.0.0.1, a port), set `allowLocal: true`.
 2. Pick the language: `pl` if the user writes in Polish or the report is for a Polish client, otherwise `en`.
 3. Call the `audit_site` tool from the awning MCP server. Add `browser: true` only when the user asks for a deep accessibility or colour contrast check.
-   - If the MCP server is not available, run `npx -y awning audit <url> --json` in the shell instead.
+   - If the MCP server is not available, run `npx -y @awning/cli audit <url> --json` in the shell instead.
 4. Report back in this order:
    - the score and grade in one line;
    - the failed checks (biggest problems first), each with what it means for the business and the fix in plain words;

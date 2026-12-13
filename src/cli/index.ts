@@ -32,10 +32,10 @@ Options
   -h, --help           Print this help
 
 Examples
-  npx awning audit example.com
-  npx awning audit localhost:3000 --allow-local
-  npx awning audit example.com --lang pl --save
-  npx awning fix-plan localhost:3000 --allow-local --project .
+  awning audit example.com
+  awning audit localhost:3000 --allow-local
+  awning audit example.com --lang pl --save
+  awning fix-plan localhost:3000 --allow-local --project .
 `
 
 function fail(message: string): never {
