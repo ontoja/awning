@@ -10,6 +10,7 @@ import { detectFramework } from "../frameworks/detect.ts"
 import { buildFixPlan, planToMarkdown } from "../frameworks/plan.ts"
 import { resolve } from "node:path"
 import { initCommand, seoCommand } from "./seo.ts"
+import { briefCommand } from "./brief.ts"
 
 const HELP = `awning ${VERSION}
 
@@ -21,6 +22,9 @@ Usage
   awning seo check <url>             Check that name, address and phone match everywhere (NAP)
   awning seo sitemap [url]           Sitemap and robots.txt for the framework (--paths /about,/contact)
   awning seo gbp                     Google Business Profile checklist
+  awning brief form                  Questionnaire for the client, one offline HTML file (--name, --type, --out)
+  awning brief import <file|->       Read the client's answers (.json file or pasted text) into .awning/brief.json
+  awning brief plan                  Site plan from the brief: pages, sections, SEO titles, materials to collect
   awning mcp                         Start the MCP server on stdio
 
 Options
@@ -35,6 +39,9 @@ Options
   --project <dir>      Source folder of the site (default: current folder)
   --paths <list>       Comma-separated page paths for seo sitemap
   --force              Overwrite an existing awning.config.json
+  --name <name>        Business name for brief form
+  --type <type>        Business type for brief form, for example "hair salon" or "fryzjer"
+  --out <file>         Output file for brief form
   --no-color           Disable colours
   -v, --version        Print the version
   -h, --help           Print this help
@@ -71,6 +78,9 @@ async function main(argv: string[]) {
         project: { type: "string" },
         paths: { type: "string" },
         force: { type: "boolean" },
+        name: { type: "string" },
+        type: { type: "string" },
+        out: { type: "string" },
         version: { type: "boolean", short: "v" },
         help: { type: "boolean", short: "h" },
       },
@@ -98,6 +108,7 @@ async function main(argv: string[]) {
   }
   if (command === "init") return initCommand(target, seoArgs)
   if (command === "seo") return seoCommand(target, positionals[2], seoArgs)
+  if (command === "brief") return briefCommand(target, positionals[2], { project: seoArgs.project, lang, json: seoArgs.json, name: values.name, type: values.type, out: values.out })
   if (command !== "audit" && command !== "fix-plan") fail(`unknown command "${command}". Run "awning --help" for usage.`)
   if (!target) fail(`missing URL. Example: awning ${command} example.com`)
   let failUnder: number | null = null

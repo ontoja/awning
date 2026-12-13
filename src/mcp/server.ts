@@ -15,6 +15,13 @@ import { generateLocalBusinessSchema, missingForSchema } from "../seo/schema.ts"
 import { schemaSnippet, sitemapSnippets } from "../seo/snippets.ts"
 import { checkNap, napToMarkdown } from "../seo/nap.ts"
 import { gbpChecklist } from "../seo/gbp.ts"
+import { writeFile } from "node:fs/promises"
+import { join } from "node:path"
+import { buildBriefForm } from "../brief/form.ts"
+import { importBrief, validateBrief } from "../brief/import.ts"
+import { buildSitePlan, sitePlanToMarkdown } from "../brief/plan.ts"
+import { loadBrief, saveBrief, saveSitePlan } from "../brief/store.ts"
+import { briefSchema, sitePlanSchema } from "../brief/types.ts"
 
 async function profileFor(business: BusinessProfile | undefined, projectDir: string | undefined): Promise<{ ok: true; profile: BusinessProfile | null } | { ok: false; message: string }> {
   if (business) return { ok: true, profile: business }
@@ -191,6 +198,81 @@ export function createServer(): McpServer {
       const source = await profileFor(business, projectDir)
       if (!source.ok) return failure(source.message)
       return text(gbpChecklist(lang ?? "en", source.profile))
+    },
+  )
+
+  server.registerTool(
+    "create_brief_form",
+    {
+      title: "Create a client questionnaire",
+      description:
+        "Write a single offline HTML questionnaire to send to the client. Common questions plus questions for the client's industry. The client sends back a .json file or pasted text, which import_brief reads. Uses the freelancer branding from awning.config.json when present.",
+      inputSchema: {
+        projectDir: z.string().describe("Absolute path of the folder to write the form into, usually the client project"),
+        lang: auditInput.lang,
+        businessName: z.string().optional(),
+        businessType: z.string().optional().describe("For example hair salon, plumber, fryzjer. Picks the industry questions."),
+        fileName: z.string().optional().describe("Default: brief-form.html"),
+      },
+    },
+    async ({ projectDir, lang, businessName, businessType, fileName }) => {
+      const dir = resolve(projectDir)
+      const config = await loadConfig(dir)
+      const cfg = config?.ok ? config.config : null
+      const { html } = buildBriefForm({ lang: lang ?? cfg?.lang ?? "en", businessName: businessName ?? cfg?.business?.name, businessType: businessType ?? cfg?.business?.type, freelancer: cfg?.freelancer ?? null })
+      const path = join(dir, (fileName ?? "brief-form.html").replace(/[\\/]/g, "_"))
+      await writeFile(path, html)
+      return text(`Wrote ${path}. Send it to the client by email. It works offline and saves answers in the browser as they type.`)
+    },
+  )
+
+  server.registerTool(
+    "import_brief",
+    {
+      title: "Import or save a brief",
+      description:
+        "Save a brief to .awning/brief.json. Pass text with the client's questionnaire export (the .json file content or the pasted answers), or pass brief: a brief you built from an interview, pasted notes or the client's existing site. Returns the brief and the fields still missing.",
+      inputSchema: {
+        projectDir: z.string().describe("Absolute path to the client project"),
+        text: z.string().optional().describe("Questionnaire export: file content or pasted answers"),
+        brief: briefSchema.optional().describe("A brief built by Claude. source is interview, notes or site."),
+      },
+    },
+    async ({ projectDir, text: input, brief }) => {
+      const outcome = brief ? validateBrief(brief) : input ? importBrief(input) : { ok: false as const, errors: ["Pass text or brief."] }
+      if (!outcome.ok) return failure(outcome.errors.join("\n"))
+      const path = await saveBrief(resolve(projectDir), outcome.brief)
+      return text(JSON.stringify({ saved: path, missing: outcome.brief.missing, brief: outcome.brief }, null, 2))
+    },
+  )
+
+  server.registerTool(
+    "build_site_plan",
+    {
+      title: "Build a site plan skeleton",
+      description:
+        "Build a site plan from the brief in .awning/brief.json: pages chosen for the industry and goals, sections with their purpose, SEO titles and descriptions, materials to collect and open questions. The copy fields are empty: write a draft for every section in the brief's language and tone, then call save_site_plan.",
+      inputSchema: { projectDir: z.string().describe("Absolute path to the client project") },
+      annotations: { readOnlyHint: true },
+    },
+    async ({ projectDir }) => {
+      const brief = await loadBrief(resolve(projectDir))
+      if (!brief) return failure("No valid .awning/brief.json. Call import_brief first.")
+      return text(JSON.stringify({ brief, plan: buildSitePlan(brief) }, null, 2))
+    },
+  )
+
+  server.registerTool(
+    "save_site_plan",
+    {
+      title: "Save the site plan",
+      description: "Validate and save the site plan, with the copy drafts filled in, to .awning/site-plan.json and .awning/site-plan.md.",
+      inputSchema: { projectDir: z.string().describe("Absolute path to the client project"), plan: sitePlanSchema },
+    },
+    async ({ projectDir, plan }) => {
+      const paths = await saveSitePlan(resolve(projectDir), plan)
+      const empty = plan.pages.flatMap((p) => p.sections.filter((s) => !s.copy?.trim()).map((s) => `${p.slug}#${s.id}`))
+      return text(`Saved ${paths.markdown} and ${paths.json}.${empty.length ? ` Sections without copy: ${empty.join(", ")}.` : ""}\n\n${sitePlanToMarkdown(plan).slice(0, 1500)}`)
     },
   )
 

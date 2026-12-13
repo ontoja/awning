@@ -4,7 +4,7 @@ Audit, fix and hand over small business websites.
 
 Awning is a toolkit for freelancers who build websites for local businesses. It checks a site the way a customer and Google see it: security, mobile, speed, search visibility, contact details, privacy and accessibility. Every finding comes with a plain-language fix you can pass on to the client, and a code fix for the framework the site is built with.
 
-> Work in progress. The audit, fix plans, local SEO, CLI, MCP server and Claude Code plugin work today. Brief and handoff modules are coming in v0.1. See [docs/SPEC.md](docs/SPEC.md).
+> Work in progress. The audit, fix plans, local SEO, brief, CLI, MCP server and Claude Code plugin work today. The handoff report is coming in v0.1. See [docs/SPEC.md](docs/SPEC.md).
 
 ## Use it in Claude Code
 
@@ -12,11 +12,12 @@ Awning is a toolkit for freelancers who build websites for local businesses. It 
 /plugin install awning --marketplace ontoja/awning
 ```
 
-Then ask Claude to "audit my client's site", "fix what the audit found" or "set up local SEO". The plugin adds three skills and an MCP server:
+Then ask Claude to "audit my client's site", "fix what the audit found" "set up local SEO" or "plan a site from these call notes". The plugin adds four skills and an MCP server:
 
 - **awning-audit** audits a site and explains the results.
 - **awning-fix** detects the framework (Next.js, Astro, static HTML or WordPress), shows a fix plan grouped into code, content and hosting changes, and edits code only after you approve it. Then it re-audits your local dev server to confirm.
 - **awning-local-seo** builds the business profile, adds schema.org LocalBusiness data the right way for the framework, fixes name, address and phone mismatches, sets up the sitemap and prepares a Google Business Profile checklist for the client.
+- **awning-brief** sends the client a questionnaire or interviews you, then builds a site plan with pages, SEO titles and copy drafts.
 
 The MCP server works in any MCP client too:
 
@@ -24,7 +25,7 @@ The MCP server works in any MCP client too:
 { "mcpServers": { "awning": { "command": "npx", "args": ["-y", "@awninghq/cli", "mcp"] } } }
 ```
 
-Tools: `audit_site`, `get_fix_plan`, `detect_framework`, `extract_business_profile`, `generate_local_business_schema`, `check_nap`, `get_sitemap_files`, `get_gbp_checklist`.
+Tools: `audit_site`, `get_fix_plan`, `detect_framework`, `extract_business_profile`, `generate_local_business_schema`, `check_nap`, `get_sitemap_files`, `get_gbp_checklist`, `create_brief_form`, `import_brief`, `build_site_plan`, `save_site_plan`.
 
 ## Audit a site
 
@@ -95,6 +96,24 @@ This creates `awning.config.json` with the business details found on the site. F
 | `awning seo gbp` | Google Business Profile checklist with the exact details to use |
 
 Business types are recognised from schema.org names or plain English and Polish words, so `"type": "hair salon"` and `"type": "fryzjer"` both give `HairSalon`.
+
+## Brief and site plan
+
+```bash
+npx @awninghq/cli brief form --lang en --name "Joe's Garage" --type "car repair"
+```
+
+This writes one HTML file to send to the client. It works offline, saves answers in the browser as the client types, and asks extra questions for the client's industry (menu for a restaurant, booking system for a salon, service area for a plumber). The client sends back a `.json` file or pastes the answers into an email.
+
+```bash
+npx @awninghq/cli brief import answers.json
+```
+
+```bash
+npx @awninghq/cli brief plan
+```
+
+`brief plan` writes `.awning/site-plan.md` and `.json`: pages chosen for the industry and goals, sections with their purpose, SEO titles and descriptions, materials to collect and open questions for the client. In Claude Code the **awning-brief** skill also writes copy drafts for every section, and it can build the brief from an interview, pasted call notes or the client's current site.
 
 ## Use it as a library
 
