@@ -1,6 +1,6 @@
 {
   "name": "@awninghq/cli",
-  "version": "0.0.2",
+  "version": "0.1.0",
   "description": "Audit, fix and hand over small business websites. CLI, MCP server and Claude Code plugin for freelance web developers.",
   "type": "module",
   "license": "MIT",
@@ -42,6 +42,7 @@
   "files": [
     "dist",
     "README.md",
+    "CHANGELOG.md",
     "LICENSE"
   ],
   "scripts": {
