@@ -5,6 +5,14 @@
   "type": "module",
   "license": "MIT",
   "author": "Adam Natkaniec",
+  "homepage": "https://github.com/ontoja/awning#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ontoja/awning.git"
+  },
+  "bugs": {
+    "url": "https://github.com/ontoja/awning/issues"
+  },
   "keywords": [
     "audit",
     "seo",
