@@ -1,6 +1,6 @@
 import { useRef, useState, type ReactNode } from "react"
 import { motion, useScroll, useTransform, type MotionValue } from "motion/react"
-import { Check, Copy } from "lucide-react"
+import { Bot, Check, Copy } from "lucide-react"
 
 export const ease = [0.22, 1, 0.36, 1] as const
 
@@ -81,5 +81,38 @@ export function Logo({ className = "size-6" }: { className?: string }) {
       <path d="M7 13h18l-2.2 5.5H9.2z" fill="#0a0a0a" />
       <path d="M9 21.5h14" stroke="#0a0a0a" strokeWidth="1.6" strokeLinecap="round" />
     </svg>
+  )
+}
+
+export const INSTALL_PROMPT = `Install Awning for me. It is an open source toolkit for freelancers who audit, fix and hand over small business websites: https://github.com/ontoja/awning
+
+1. Check that Node.js 22.18 or newer is installed with \`node --version\`. If it is missing or older, tell me how to install it instead of installing it yourself.
+2. If you are Claude Code, run \`claude plugin marketplace add ontoja/awning\` and then \`claude plugin install awning@awning\`. Tell me to restart Claude Code so the five Awning skills and the MCP server load.
+3. If you are another MCP client (Cursor, Claude Desktop, Windsurf, VS Code), add this server to your MCP configuration and tell me which file you changed:
+{"mcpServers":{"awning":{"command":"npx","args":["-y","@awninghq/cli","mcp"]}}}
+4. Check the install with \`npx -y @awninghq/cli --version\`, then run \`npx -y @awninghq/cli audit example.com\` and sum up the result in two sentences.
+
+Ask me before changing anything outside your own configuration.`
+
+export function CopyPromptButton({ className = "" }: { className?: string }) {
+  const [copied, setCopied] = useState(false)
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(INSTALL_PROMPT)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 1800)
+    } catch {
+      setCopied(false)
+    }
+  }
+  return (
+    <button
+      type="button"
+      onClick={copy}
+      className={`flex cursor-pointer items-center justify-center gap-2 rounded-full border border-white/15 bg-white/[0.08] px-6 py-3.5 text-sm font-medium text-paper backdrop-blur-xl transition hover:bg-white/[0.14] ${className}`}
+    >
+      {copied ? <Check className="size-4" /> : <Bot className="size-4" />}
+      {copied ? "Prompt copied" : "Copy install prompt"}
+    </button>
   )
 }

@@ -6,7 +6,7 @@ import RotatingText from "./components/reactbits/RotatingText.tsx"
 import BlurText from "./components/reactbits/BlurText.tsx"
 import CountUp from "./components/reactbits/CountUp.tsx"
 import SpotlightCard from "./components/reactbits/SpotlightCard.tsx"
-import { CopyCommand, GithubIcon, Logo, Reveal, ScrollWords, ease } from "./components/ui.tsx"
+import { CopyCommand, CopyPromptButton, GithubIcon, INSTALL_PROMPT, Logo, Reveal, ScrollWords, ease } from "./components/ui.tsx"
 
 const REPO = "https://github.com/ontoja/awning"
 const NPM = "https://www.npmjs.com/package/@awninghq/cli"
@@ -115,6 +115,7 @@ function Hero() {
           className="mt-10 flex w-full flex-col items-center justify-center gap-3 sm:w-auto sm:flex-row"
         >
           <CopyCommand command="npx @awninghq/cli audit example.com" />
+          <CopyPromptButton />
           <a href={REPO} className="flex items-center gap-2 rounded-full bg-paper px-6 py-3.5 text-sm font-medium text-ink transition hover:bg-white">
             <Star className="size-4" />
             Star on GitHub
@@ -240,7 +241,7 @@ function Report() {
     ["Launch checklist.", "What the audit confirmed, and what still needs a human: Search Console, forms, logins, backups."],
   ]
   return (
-    <section id="report" ref={ref} className="mx-auto grid max-w-6xl scroll-mt-20 items-center gap-16 px-6 pb-28 sm:pb-40 lg:grid-cols-2">
+    <section id="report" ref={ref} className="mx-auto grid overflow-x-clip max-w-6xl scroll-mt-20 items-center gap-16 px-6 pb-28 sm:pb-40 lg:grid-cols-2">
       <div>
         <h2 className="text-[clamp(36px,5.6vw,68px)] leading-[1.02] font-semibold tracking-[-0.05em]">
           <BlurText text="A report your client actually reads." animateBy="words" direction="bottom" delay={70} />
@@ -282,7 +283,7 @@ function Origin() {
 
 function Install() {
   const cards = [
-    { title: "Claude Code", text: "Ask “audit my client's site” or “make the handover report”.", code: "/plugin install awning \\\n  --marketplace ontoja/awning" },
+    { title: "Claude Code", text: "Ask “audit my client's site” or “make the handover report”.", code: "/plugin marketplace add ontoja/awning\n/plugin install awning@awning" },
     { title: "CLI", text: "Node 22.18 or newer. English and Polish output.", code: "npm i -g @awninghq/cli\nawning audit example.com" },
     { title: "MCP", text: "13 tools for Cursor, Claude Desktop and other clients.", code: "npx -y @awninghq/cli mcp" },
   ]
@@ -294,9 +295,19 @@ function Install() {
       <Reveal delay={0.15}>
         <p className="mt-6 max-w-xl text-lg text-dim">The same engine as a CLI, an MCP server for any AI client, and a Claude Code plugin with five skills.</p>
       </Reveal>
-      <div className="mt-14 grid gap-4 md:grid-cols-3">
+      <Reveal delay={0.1} className="mt-14">
+        <div className="grid gap-8 rounded-[22px] border border-white/12 bg-gradient-to-br from-white/[0.07] to-white/[0.02] p-7 sm:p-9 lg:grid-cols-[1fr_1.3fr] lg:items-center">
+          <div>
+            <h3 className="text-3xl font-semibold tracking-[-0.03em]">Let your AI install it.</h3>
+            <p className="mt-3 leading-relaxed text-dim">Paste this prompt into Claude Code, Cursor or any agent that can run commands. It checks Node, installs the plugin or the MCP server, runs a first audit and asks before touching anything else.</p>
+            <CopyPromptButton className="mt-7 w-full sm:w-auto" />
+          </div>
+          <pre className="max-h-64 min-w-0 overflow-auto rounded-[14px] bg-black/50 p-5 font-mono text-[12.5px] leading-relaxed whitespace-pre-wrap text-paper/80 [overflow-wrap:anywhere]">{INSTALL_PROMPT}</pre>
+        </div>
+      </Reveal>
+      <div className="mt-4 grid gap-4 md:grid-cols-3">
         {cards.map((c, i) => (
-          <Reveal key={c.title} delay={i * 0.1}>
+          <Reveal key={c.title} delay={i * 0.1} className="min-w-0">
             <div className="flex h-full flex-col rounded-[22px] border border-line bg-white/[0.025] p-7">
               <h3 className="text-2xl font-semibold tracking-tight">{c.title}</h3>
               <p className="mt-3 mb-6 leading-relaxed text-dim">{c.text}</p>

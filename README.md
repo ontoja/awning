@@ -22,8 +22,14 @@ Everything runs on your machine. No account, no API key, no tracking. Try it on 
 ## Use it in Claude Code
 
 ```
-/plugin install awning --marketplace ontoja/awning
+/plugin marketplace add ontoja/awning
 ```
+
+```
+/plugin install awning@awning
+```
+
+Or let your AI agent do it: copy the install prompt from the [project page](https://ontoja.github.io/awning/#install).
 
 Then ask Claude to "audit my client's site", "fix what the audit found", "set up local SEO", "plan a site from these call notes" or "make the handover report". The plugin adds five skills and an MCP server:
 
